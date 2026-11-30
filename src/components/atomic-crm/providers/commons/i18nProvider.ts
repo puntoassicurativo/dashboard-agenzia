@@ -1,0 +1,84 @@
+import { mergeTranslations } from "ra-core";
+import polyglotI18nProvider from "ra-i18n-polyglot";
+import englishMessages from "ra-language-english";
+import frenchMessages from "ra-language-french";
+import { raSupabaseEnglishMessages } from "ra-supabase-language-english";
+import { raSupabaseFrenchMessages } from "ra-supabase-language-french";
+import { englishCrmMessages } from "./englishCrmMessages";
+import { frenchCrmMessages } from "./frenchCrmMessages";
+import { italianCrmMessages, italianRaMessages } from "./italianMessages";
+
+const raSupabaseEnglishMessagesOverride = {
+  "ra-supabase": {
+    auth: {
+      password_reset: "Check your emails for a Reset Password message.",
+    },
+  },
+};
+
+const raSupabaseFrenchMessagesOverride = {
+  "ra-supabase": {
+    auth: {
+      password_reset:
+        "Consultez vos emails pour trouver le message de reinitialisation du mot de passe.",
+    },
+  },
+};
+
+const englishCatalog = mergeTranslations(
+  englishMessages,
+  raSupabaseEnglishMessages,
+  raSupabaseEnglishMessagesOverride,
+  englishCrmMessages,
+);
+
+const frenchCatalog = mergeTranslations(
+  englishCatalog,
+  frenchMessages,
+  raSupabaseFrenchMessages,
+  raSupabaseFrenchMessagesOverride,
+  frenchCrmMessages,
+);
+
+// Dashboard di agenzia: italiano per tutti, inglese e francese restano sceglibili dal menu.
+const italianCatalog = mergeTranslations(
+  englishCatalog,
+  italianRaMessages,
+  italianCrmMessages,
+);
+
+export const getInitialLocale = (): "en" | "fr" | "it" => {
+  if (typeof navigator === "undefined") {
+    return "it";
+  }
+
+  const browserLocale = navigator.languages?.[0] ?? navigator.language;
+  if (browserLocale?.toLowerCase().startsWith("fr")) {
+    return "fr";
+  }
+
+  return "it";
+};
+
+export const i18nProvider = polyglotI18nProvider(
+  (locale) => {
+    if (locale === "fr") {
+      return frenchCatalog;
+    }
+    if (locale === "en") {
+      return englishCatalog;
+    }
+    return italianCatalog;
+  },
+  // decision E6 of the review (23/11/2026): Italian only, so the profile shows no language choice
+  "it",
+  [{ locale: "it", name: "Italiano" }],
+  { allowMissing: true },
+);
+
+export const testI18nProvider = polyglotI18nProvider(
+  () => englishCatalog,
+  "en",
+  [{ locale: "en", name: "English" }],
+  { allowMissing: true },
+);

@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 
 import { getSupabaseClient } from "../atomic-crm/providers/supabase/supabase";
+import { CostiPrevisti } from "./CostiPrevisti";
 import { ErroreCaricamento } from "./ErroreCaricamento";
 import { type Fiscale, useBloccoFiscale } from "./Fiscale";
 import { dataIt, euro, nomeMese } from "./formato";
@@ -590,6 +591,16 @@ export const TasseAnno = () => {
         </Riquadro>
       </div>
       <Tabella b={b} f={f} />
+      {/* plan of 30/11/2026, step 3: the expected costs, editable, recomputed at once */}
+      <CostiPrevisti
+        anno={Number(b.anno)}
+        giro={f.costi_previsti?.voci ?? []}
+        utileSenzaPrevisti={dic.utile_senza_previsti ?? dic.utile_fiscale}
+        ritenute={dic.ritenute}
+        inpsPagati={dic.inps_pagati}
+        mesiAlSaldo={b.mesi_al_saldo}
+        utileDelGiro={dic.utile_fiscale}
+      />
       <FattureNonPagate />
       {prima && <TasseAnnoPrima b={prima} />}
       <section className="rounded-lg border bg-card p-3 text-sm sm:p-4">

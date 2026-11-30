@@ -50,10 +50,15 @@ export type Fiscale = {
   costi_mancanti?: number | null;
   /** 18/11/2026: costs the partners still expect to pay, with what has already been paid. */
   costi_previsti?: {
+    /** 30/11/2026 (plan step 3): id, cerca and the two paid parts come from the costi_previsti table */
     voci: {
+      id?: string | null;
       voce: string;
       importo: number;
       fonte: string;
+      cerca?: string | null;
+      pagato_banca?: number;
+      pagato_a_mano?: number;
       pagato: number;
       resta: number;
     }[];
@@ -292,7 +297,8 @@ export const AvvisoUtile = ({ f }: { f: Fiscale }) => {
             ))}
           </ul>
           <p className="text-xs text-muted-foreground">
-            {f.costi_previsti.nota}
+            {f.costi_previsti.nota} L'elenco si cambia nella pagina Tasse,
+            scheda Tasse dell'anno.
           </p>
         </div>
       )}

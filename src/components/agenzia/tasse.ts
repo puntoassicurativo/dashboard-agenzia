@@ -81,6 +81,60 @@ export function splitTaxes(
   };
 }
 
+/**
+ * Rounds to the cent exactly like Python's round(v, 2) in the agent: nearest cent on the exact binary value, exact
+ * half-cent ties to the even cent. Math.round(v * 100) / 100 differs by one cent on some values (plan of 30/11/2026,
+ * step 3: the Tasse page must give the agent's figures to the cent; checked on 380,000 profits).
+ */
+export function roundLikeAgent(v: number): number {
+  const exact = v.toFixed(20);
+  if (!/\.\d\d50{17}$/.test(exact)) return Number(v.toFixed(2));
+  const cut = exact.slice(0, exact.indexOf(".") + 3);
+  if (Number(cut[cut.length - 1]) % 2 === 0) return Number(cut);
+  return Number((Number(cut) + (v < 0 ? -0.01 : 0.01)).toFixed(2));
+}
+
+export interface AgentTaxes {
+  /** half of the profit, and the partner's INPS, IRPEF and surtaxes on it */
+  share: number;
+  inps: number;
+  irpef: number;
+  surtax: number;
+  firstPartner: number;
+  /** taxes of both partners minus the first one, as the agent does (the odd cent goes here) */
+  secondPartner: number;
+  irap: number;
+  total: number;
+}
+
+/**
+ * The taxes of the agent's "tasse" row on a taxable profit, to the cent (fiscale.tasse + tasse_da_parte.righe_tasse):
+ * 50/50 split, same rates as splitTaxes; the second partner is "both partners" minus the first.
+ */
+export function taxesLikeAgent(taxableProfit: number): AgentTaxes {
+  const share = taxableProfit * 0.5;
+  const inps = Math.max(share, 0) * INPS_RATE;
+  const base = Math.max(share - inps, 0);
+  const tax = irpef(base);
+  const surtax = base * LOCAL_SURTAX_RATE;
+  const partner = inps + tax + surtax;
+  const firstPartner = roundLikeAgent(partner);
+  const secondPartner = roundLikeAgent(
+    roundLikeAgent(2 * partner) - firstPartner,
+  );
+  const irap = roundLikeAgent(Math.max(taxableProfit, 0) * IRAP_RATE);
+  return {
+    share: roundLikeAgent(share),
+    inps: roundLikeAgent(inps),
+    irpef: roundLikeAgent(tax),
+    surtax: roundLikeAgent(surtax),
+    firstPartner,
+    secondPartner,
+    irap,
+    total: roundLikeAgent(firstPartner + secondPartner + irap),
+  };
+}
+
 /** Parses an amount typed the Italian way ("100.000", "100000", "1.234,56", "€ 100 000"). */
 export function parseAmount(text: string): number | null {
   const cleaned = text

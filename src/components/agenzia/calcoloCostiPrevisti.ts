@@ -1,0 +1,161 @@
+/**
+ * Year-end expected costs edited from the Tasse page (plan of 30/11/2026, step 3). The partners keep the list in the
+ * costi_previsti table; the morning run finds what has already been paid in the bank ("cerca" = text in the payee) and
+ * writes it in the "fiscale" row. Here the page recomputes AT ONCE, with the agent's rules: paid = paid in the bank
+ * (last run) + paid by hand; still to pay never below zero; profit = projection without the expected costs minus what
+ * is still to pay; taxes with taxesLikeAgent, equal to the agent to the cent.
+ */
+import { roundLikeAgent, taxesLikeAgent, type AgentTaxes } from "./tasse";
+
+/** A row of the costi_previsti table. */
+export interface RigaCostoPrevisto {
+  id: string;
+  anno: number;
+  voce: string;
+  importo: number;
+  mese: number | null;
+  cerca: string | null;
+  pagato_a_mano: number | null;
+  nota: string | null;
+  chi: string | null;
+  quando: string;
+  annullata: boolean;
+}
+
+/** A cost as the morning run wrote it in the "fiscale" row. */
+export interface VoceGiro {
+  id?: string | null;
+  voce: string;
+  importo: number;
+  cerca?: string | null;
+  pagato_banca?: number;
+  pagato_a_mano?: number;
+  pagato: number;
+  resta: number;
+}
+
+export interface CostoCalcolato {
+  riga: RigaCostoPrevisto;
+  pagatoBanca: number;
+  pagatoAMano: number;
+  pagato: number;
+  resta: number;
+  /** the payee text changed (or the row is new) since the morning run: the bank part comes with the next run */
+  bancaDaAggiornare: boolean;
+}
+
+export interface Ricalcolo {
+  voci: CostoCalcolato[];
+  totaleResta: number;
+  utileSenzaPrevisti: number;
+  utile: number;
+  tasse: AgentTaxes;
+  ritenute: number;
+  inpsPagati: number;
+  restaDaPagare: number;
+  mesiAlSaldo: number;
+  daParteAlMese: number;
+}
+
+const testo = (v: string | null | undefined): string =>
+  (v ?? "").trim().toLowerCase();
+
+export const costoCalcolato = (
+  riga: RigaCostoPrevisto,
+  giro: VoceGiro[],
+): CostoCalcolato => {
+  const g = giro.find((x) => x.id && x.id === riga.id);
+  const stessoCerca = !!g && testo(g.cerca) === testo(riga.cerca);
+  const pagatoBanca = stessoCerca ? (g?.pagato_banca ?? 0) : 0;
+  const pagatoAMano = roundLikeAgent(Number(riga.pagato_a_mano ?? 0));
+  const pagato = roundLikeAgent(pagatoBanca + pagatoAMano);
+  return {
+    riga,
+    pagatoBanca,
+    pagatoAMano,
+    pagato,
+    resta: roundLikeAgent(Math.max(Number(riga.importo) - pagato, 0)),
+    bancaDaAggiornare: !!testo(riga.cerca) && !stessoCerca,
+  };
+};
+
+/** Same order as the agent: largest amount first, then by name. */
+const ordine = (a: CostoCalcolato, b: CostoCalcolato): number =>
+  b.riga.importo - a.riga.importo || a.riga.voce.localeCompare(b.riga.voce);
+
+export const ricalcola = (
+  righe: RigaCostoPrevisto[],
+  giro: VoceGiro[],
+  base: {
+    utileSenzaPrevisti: number;
+    ritenute: number;
+    inpsPagati: number;
+    mesiAlSaldo: number;
+  },
+): Ricalcolo => {
+  const voci = righe
+    .filter((r) => !r.annullata)
+    .map((r) => costoCalcolato(r, giro))
+    .sort(ordine);
+  const totaleResta = roundLikeAgent(voci.reduce((s, v) => s + v.resta, 0));
+  const utile = roundLikeAgent(base.utileSenzaPrevisti - totaleResta);
+  const tasse = taxesLikeAgent(utile);
+  const restaDaPagare = roundLikeAgent(
+    tasse.total - base.ritenute - base.inpsPagati,
+  );
+  const mesi = Math.max(base.mesiAlSaldo, 1);
+  return {
+    voci,
+    totaleResta,
+    utileSenzaPrevisti: base.utileSenzaPrevisti,
+    utile,
+    tasse,
+    ritenute: base.ritenute,
+    inpsPagati: base.inpsPagati,
+    restaDaPagare,
+    mesiAlSaldo: mesi,
+    daParteAlMese: roundLikeAgent(restaDaPagare / mesi),
+  };
+};
+
+/** Limits of the table (migration 20261130180000): checked here too, so the partner gets a clear message. */
+export const LIMITI = {
+  voceMax: 120,
+  cercaMin: 2,
+  cercaMax: 60,
+  notaMax: 300,
+  importoMax: 10_000_000,
+};
+
+export interface DatiModulo {
+  voce: string;
+  importo: number | null;
+  mese: number | null;
+  cerca: string;
+  pagatoAMano: number | null;
+  nota: string;
+}
+
+/** The first problem of the form in plain Italian, or null when it can be saved. */
+export const erroreModulo = (d: DatiModulo): string | null => {
+  const voce = d.voce.trim();
+  if (!voce) return "Scrivi la voce.";
+  if (voce.length > LIMITI.voceMax)
+    return `La voce è troppo lunga (al massimo ${LIMITI.voceMax} lettere).`;
+  if (d.importo == null || !(d.importo > 0) || d.importo >= LIMITI.importoMax)
+    return "Scrivi un importo maggiore di zero, per esempio 12.500 o 12500,50.";
+  const cerca = d.cerca.trim();
+  if (
+    cerca &&
+    (cerca.length < LIMITI.cercaMin || cerca.length > LIMITI.cercaMax)
+  )
+    return `Il nome in banca va da ${LIMITI.cercaMin} a ${LIMITI.cercaMax} lettere.`;
+  if (
+    d.pagatoAMano != null &&
+    (d.pagatoAMano < 0 || d.pagatoAMano >= LIMITI.importoMax)
+  )
+    return "Il pagato a mano non può essere negativo.";
+  if (d.nota.trim().length > LIMITI.notaMax)
+    return `La nota è troppo lunga (al massimo ${LIMITI.notaMax} lettere).`;
+  return null;
+};

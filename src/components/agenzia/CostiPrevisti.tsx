@@ -295,8 +295,8 @@ export const CostiPrevisti = (p: CostiPrevistiProps) => {
       </h2>
       <p className="mt-1 text-muted-foreground">
         I costi che i soci prevedono di pagare entro dicembre abbassano l'utile
-        fiscale e le tasse. Questa sezione si aggiorna subito; le altre pagine e
-        il Cruscotto si allineano col giro del mattino dopo.
+        fiscale e le tasse. Questa sezione e il Cruscotto si aggiornano subito;
+        Utile e costi si allinea col giro del mattino dopo.
       </p>
       {r.voci.length ? (
         <ul className="mt-2">

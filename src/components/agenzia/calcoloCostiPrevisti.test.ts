@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   erroreModulo,
+  fiscaleAggiornato,
   ricalcola,
   type RigaCostoPrevisto,
   type VoceGiro,
@@ -166,5 +167,40 @@ describe("form checks", () => {
     expect(erroreModulo({ ...ok, cerca: "a" })).toMatch(/nome in banca/);
     expect(erroreModulo({ ...ok, pagatoAMano: -1 })).toMatch(/negativo/);
     expect(erroreModulo({ ...ok, nota: "x".repeat(301) })).toMatch(/nota/);
+  });
+});
+
+describe("Cruscotto moved at once by the expected costs (proposal 7)", () => {
+  const FISCALE = {
+    proiezione: { utile_fiscale: 250000 },
+    obiettivo: 175000,
+    soglia: 175000,
+    costi_previsti: {
+      totale: 99999,
+      voci: [{ ...GIRO[0], fonte: "estratti conto" }],
+    },
+    utile_fiscale_con_previsti: 1,
+    sopra_obiettivo: 1,
+  };
+
+  it("recomputes the profit with expected costs like the agent: projection minus what is still to pay", () => {
+    const f = fiscaleAggiornato(FISCALE, RIGHE);
+    // a: 40000 - 12000 paid in the bank = 28000; b: 25000 - 5000 by hand = 20000
+    expect(f.costi_previsti?.totale).toBe(48000);
+    expect(f.utile_fiscale_con_previsti).toBe(202000);
+    expect(f.sopra_obiettivo).toBe(27000);
+    expect(f.costi_previsti?.voci.map((v) => v.fonte)).toEqual([
+      "estratti conto",
+      "costo previsto scritto dai soci nella pagina Tasse",
+    ]);
+  });
+
+  it("drops a cost removed in Tasse at once", () => {
+    const f = fiscaleAggiornato(FISCALE, [RIGHE[0]]);
+    expect(f.utile_fiscale_con_previsti).toBe(222000);
+  });
+
+  it("keeps the morning figures while the table is loading", () => {
+    expect(fiscaleAggiornato(FISCALE, undefined)).toBe(FISCALE);
   });
 });

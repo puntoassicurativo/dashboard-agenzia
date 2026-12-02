@@ -135,12 +135,15 @@ export function taxesLikeAgent(taxableProfit: number): AgentTaxes {
   };
 }
 
-/** Parses an amount typed the Italian way ("100.000", "100000", "1.234,56", "€ 100 000"). */
+/**
+ * Parses an amount typed the Italian way ("100.000", "100000", "1.234,56", "€ 100 000"). A dot is accepted only as a
+ * thousands separator in groups of three digits: "12.5" is refused instead of becoming 125 (proposal 8, 02/12/2026).
+ */
 export function parseAmount(text: string): number | null {
-  const cleaned = text
-    .replace(/[€\s]/g, "")
-    .replace(/\./g, "")
-    .replace(",", ".");
+  const compact = text.replace(/[€\s]/g, "");
+  if (compact.includes(".") && !/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(compact))
+    return null;
+  const cleaned = compact.replace(/\./g, "").replace(",", ".");
   if (!/^\d+(\.\d+)?$/.test(cleaned)) return null;
   return Number(cleaned);
 }

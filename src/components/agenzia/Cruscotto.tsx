@@ -10,6 +10,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { getSupabaseClient } from "../atomic-crm/providers/supabase/supabase";
+import { fiscaleAggiornato } from "./calcoloCostiPrevisti";
 import { useBlocchi } from "./datiLati";
 import { useBloccoFiscale } from "./Fiscale";
 import type { MeseRiepilogo } from "./MeseCruscotto";
@@ -32,6 +33,7 @@ import {
   spiegaPolizze,
   spiegaUtileFiscale,
 } from "./spiegaCruscotto";
+import { useCostiPrevisti } from "./useCostiPrevisti";
 
 export type Delta = {
   np: number;
@@ -249,11 +251,19 @@ export const useDatiCruscotto = () => {
     p.set("mese", mese);
     setParametri(p, { replace: true });
   };
+  // proposal 7 (02/12/2026): the expected costs saved in Tasse move the Cruscotto at once, not the next morning
+  const annoCosti = q.data
+    ? parseInt(q.data.data_dati.slice(0, 4), 10)
+    : new Date().getFullYear();
+  const costi = useCostiPrevisti(annoCosti);
+  const fiscaleOra = fiscale.data
+    ? fiscaleAggiornato(fiscale.data, costi.data?.righe)
+    : fiscale.data;
   const dati = q.data
     ? calcola(
         q.data,
         scelto,
-        fiscale.data,
+        fiscaleOra,
         saldi.data?.mesi ?? {},
         avanzo.data?.info ?? null,
       )

@@ -119,6 +119,65 @@ export const ricalcola = (
 };
 
 /** Limits of the table (migration 20261130180000): checked here too, so the partner gets a clear message. */
+/** The part of the morning run's "fiscale" row that the expected costs change. */
+interface FiscaleConPrevisti {
+  proiezione?: { utile_fiscale: number } | null;
+  obiettivo?: number | null;
+  soglia?: number;
+  costi_previsti?: {
+    totale: number;
+    voci: (VoceGiro & { fonte?: string })[];
+    nota?: string;
+  } | null;
+  utile_fiscale_con_previsti?: number | null;
+  sopra_obiettivo?: number | null;
+}
+
+/**
+ * The "fiscale" row with the expected costs recomputed from the table, so that the Cruscotto changes at once like the
+ * Tasse page (proposal 7, 02/12/2026), with the agent's formula: profit with expected costs = projection minus what is
+ * still to pay, above the target = that minus the target. Without the rows (loading, error) the row is unchanged.
+ */
+export const fiscaleAggiornato = <F extends FiscaleConPrevisti>(
+  f: F,
+  righe: RigaCostoPrevisto[] | undefined,
+): F => {
+  if (!righe || !f.proiezione) return f;
+  const giro = f.costi_previsti?.voci ?? [];
+  const r = ricalcola(righe, giro, {
+    utileSenzaPrevisti: f.proiezione.utile_fiscale,
+    ritenute: 0,
+    inpsPagati: 0,
+    mesiAlSaldo: 1,
+  });
+  const obiettivo = f.obiettivo ?? f.soglia;
+  return {
+    ...f,
+    costi_previsti: {
+      ...(f.costi_previsti ?? {}),
+      totale: r.totaleResta,
+      voci: r.voci.map((v) => ({
+        id: v.riga.id,
+        voce: v.riga.voce,
+        importo: v.riga.importo,
+        cerca: v.riga.cerca,
+        pagato_banca: v.pagatoBanca,
+        pagato_a_mano: v.pagatoAMano,
+        pagato: v.pagato,
+        resta: v.resta,
+        fonte:
+          giro.find((g) => g.id === v.riga.id)?.fonte ??
+          "costo previsto scritto dai soci nella pagina Tasse",
+      })),
+    },
+    utile_fiscale_con_previsti: r.utile,
+    sopra_obiettivo:
+      obiettivo == null
+        ? (f.sopra_obiettivo ?? null)
+        : roundLikeAgent(r.utile - obiettivo),
+  };
+};
+
 export const LIMITI = {
   voceMax: 120,
   cercaMin: 2,
@@ -143,7 +202,7 @@ export const erroreModulo = (d: DatiModulo): string | null => {
   if (voce.length > LIMITI.voceMax)
     return `La voce è troppo lunga (al massimo ${LIMITI.voceMax} lettere).`;
   if (d.importo == null || !(d.importo > 0) || d.importo >= LIMITI.importoMax)
-    return "Scrivi un importo maggiore di zero, per esempio 12.500 o 12500,50.";
+    return "Scrivi un importo maggiore di zero, coi decimali dopo la virgola: per esempio 12.500 o 12,50.";
   const cerca = d.cerca.trim();
   if (
     cerca &&

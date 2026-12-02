@@ -40,6 +40,13 @@ describe("parseAmount", () => {
     expect(parseAmount("abc")).toBeNull();
     expect(parseAmount("-5")).toBeNull();
   });
+
+  it("refuses a dot used as decimal point instead of reading it as thousands", () => {
+    expect(parseAmount("12.5")).toBeNull();
+    expect(parseAmount("1.23")).toBeNull();
+    expect(parseAmount("12,50")).toBe(12.5);
+    expect(parseAmount("1.234.567,8")).toBe(1234567.8);
+  });
 });
 
 describe("flatRateTaxes", () => {

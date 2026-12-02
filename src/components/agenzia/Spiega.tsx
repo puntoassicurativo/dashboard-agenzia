@@ -19,7 +19,10 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
+import { coloreMovimento } from "./coloriMovimenti";
 import { euro } from "./formato";
+import { type Ordine, ordinaRighe, prossimoOrdine } from "./ordinaElenco";
+import { TitoloOrdina } from "./TitoloOrdina";
 
 /** One line of the calculation: "+ RE 1.234,56". The line with segno "=" is the result. */
 export interface RigaCalcolo {
@@ -39,6 +42,11 @@ export interface Elenco {
   nota?: string;
   /** line above the table; default "Importi in euro." (lists of counts say what they count) */
   unita?: string;
+  /** rows at the top that never move when the list is sorted (e.g. the opening balance), 02/12/2026 */
+  fisse?: number;
+  /** "movimenti" (bank movements, owner 02/12/2026): entries green, exits red. Columns "Entrata"/"Entrate" green,
+   * "Uscita"/"Uscite" red, "Importo" by its sign. Nowhere else: on the tiles red keeps meaning "below -10%". */
+  colori?: "movimenti";
 }
 
 export interface Spiegazione {
@@ -99,70 +107,84 @@ const cellaElenco = (c: Cella): string =>
 
 const CELLA = "py-1.5 pr-2 sm:pr-3";
 
-export const ElencoCompleto = ({ elenco }: { elenco: Elenco }) => (
-  <div className="overflow-x-auto">
-    <p className="mb-1 text-xs text-muted-foreground">
-      {elenco.unita ?? "Importi in euro."}
-    </p>
-    <table className="w-full text-xs sm:text-sm tabular-nums">
-      <thead className="text-left text-muted-foreground">
-        <tr>
-          {elenco.colonne.map((c, i) => (
-            <th
-              key={c}
+export const ElencoCompleto = ({ elenco }: { elenco: Elenco }) => {
+  const [ordine, setOrdine] = useState<Ordine | null>(null);
+  const corpo = elenco.righe.slice(elenco.fisse ?? 0);
+  const righe = ordinaRighe(elenco.righe, ordine, elenco.fisse ?? 0);
+  return (
+    <div className="overflow-x-auto">
+      <p className="mb-1 text-xs text-muted-foreground">
+        {elenco.unita ?? "Importi in euro."}
+        {elenco.righe.length > 1 && " Clic su un'intestazione per ordinare."}
+      </p>
+      <table className="w-full text-xs sm:text-sm tabular-nums">
+        <thead className="text-left text-muted-foreground">
+          <tr>
+            {elenco.colonne.map((c, i) => (
+              <TitoloOrdina
+                key={c}
+                testo={c}
+                colonna={i}
+                ordine={ordine}
+                destra={i > 0}
+                onClick={() => setOrdine((o) => prossimoOrdine(o, i, corpo))}
+              />
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {righe.map((r) => (
+            // rows are re-ordered: the key follows the row, not its position
+            <tr
+              key={elenco.righe.indexOf(r)}
               className={cn(
-                "py-1 pr-2 sm:pr-3 font-normal align-bottom",
-                i > 0 && "text-right",
+                "border-t align-top",
+                // a row whose label starts with "=" is a subtotal (e.g. "= 2026")
+                typeof r[0] === "string" &&
+                  r[0].startsWith("=") &&
+                  "bg-muted/60 font-semibold",
               )}
             >
-              {c}
-            </th>
+              {r.map((c, j) => (
+                <td
+                  key={j}
+                  className={cn(
+                    CELLA,
+                    j > 0 && "text-right whitespace-nowrap",
+                    coloreMovimento(elenco, j, c),
+                  )}
+                >
+                  {cellaElenco(c)}
+                </td>
+              ))}
+            </tr>
           ))}
-        </tr>
-      </thead>
-      <tbody>
-        {elenco.righe.map((r, i) => (
-          <tr
-            key={i}
-            className={cn(
-              "border-t align-top",
-              // a row whose label starts with "=" is a subtotal (e.g. "= 2026")
-              typeof r[0] === "string" &&
-                r[0].startsWith("=") &&
-                "bg-muted/60 font-semibold",
-            )}
-          >
-            {r.map((c, j) => (
-              <td
-                key={j}
-                className={cn(CELLA, j > 0 && "text-right whitespace-nowrap")}
-              >
-                {cellaElenco(c)}
-              </td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-      {elenco.totale && (
-        <tfoot>
-          <tr className="border-t-2 border-foreground font-semibold">
-            {elenco.totale.map((c, j) => (
-              <td
-                key={j}
-                className={cn(CELLA, j > 0 && "text-right whitespace-nowrap")}
-              >
-                {cellaElenco(c)}
-              </td>
-            ))}
-          </tr>
-        </tfoot>
+        </tbody>
+        {elenco.totale && (
+          <tfoot>
+            <tr className="border-t-2 border-foreground font-semibold">
+              {elenco.totale.map((c, j) => (
+                <td
+                  key={j}
+                  className={cn(
+                    CELLA,
+                    j > 0 && "text-right whitespace-nowrap",
+                    coloreMovimento(elenco, j, c),
+                  )}
+                >
+                  {cellaElenco(c)}
+                </td>
+              ))}
+            </tr>
+          </tfoot>
+        )}
+      </table>
+      {elenco.nota && (
+        <p className="mt-2 text-xs text-muted-foreground">{elenco.nota}</p>
       )}
-    </table>
-    {elenco.nota && (
-      <p className="mt-2 text-xs text-muted-foreground">{elenco.nota}</p>
-    )}
-  </div>
-);
+    </div>
+  );
+};
 
 export interface SpiegatoProps {
   spiega: Spiegazione;

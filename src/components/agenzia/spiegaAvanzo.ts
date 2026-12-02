@@ -104,6 +104,7 @@ export const elencoMovimentiAvanzo = (
     return {
       titolo: `Movimenti del conto premi ${periodo}, filtrati`,
       colonne: ["Data e descrizione", "Entrata", "Uscita", "Saldo"],
+      colori: "movimenti",
       righe: righe.map(riga),
       totale: [
         `Totale delle ${righe.length} righe mostrate`,
@@ -116,6 +117,8 @@ export const elencoMovimentiAvanzo = (
   return {
     titolo: `Movimenti del conto premi ${periodo}`,
     colonne: ["Data e descrizione", "Entrata", "Uscita", "Saldo"],
+    colori: "movimenti",
+    fisse: 1, // the opening balance stays on top when the list is sorted
     righe: [
       [`Saldo al ${dataBreve(mv.dal)}`, null, null, mv.dal_saldo],
       ...righe.map(riga),

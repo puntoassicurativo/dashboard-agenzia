@@ -11,6 +11,14 @@ import { getSupabaseClient } from "../atomic-crm/providers/supabase/supabase";
 import { ErroreCaricamento } from "./ErroreCaricamento";
 import { DecadeH } from "./DecadeH";
 import { isNuova } from "./chiNuove";
+import {
+  type Ordine,
+  ordinaOggetti,
+  prossimoOrdineCon,
+  type Verso,
+} from "./ordinaElenco";
+import type { Cella } from "./Spiega";
+import { TitoloOrdina } from "./TitoloOrdina";
 
 type Meta = {
   titolo: string;
@@ -40,7 +48,8 @@ export const SEZIONI: Record<string, Meta> = {
   },
   C: {
     titolo: "Auto sospese",
-    breve: "Ordinate per mesi di sospensione, da chiamare prima della riattivazione",
+    breve:
+      "Ordinate per mesi di sospensione, da chiamare prima della riattivazione",
     descrizione:
       "NA009 non riporta la data di fine sospensione: le auto sono ordinate per mesi di sospensione. Le condizioni auto (art. 2.8) dicono al massimo 10 mesi per annualita', poi la copertura si riattiva da sola. Fonte NA009, telefono da NA009 o NA010.",
     frequenza: "ogni lunedi'",
@@ -87,7 +96,8 @@ export const SEZIONI: Record<string, Meta> = {
   },
   I: {
     titolo: "Insoluti scaduti",
-    breve: "Titoli scaduti negli ultimi 60 giorni e non ancora pagati: il secondo sollecito",
+    breve:
+      "Titoli scaduti negli ultimi 60 giorni e non ancora pagati: il secondo sollecito",
     descrizione:
       "Il Promemoria avvisa la settimana prima della scadenza; qui i titoli già scaduti (NA014, stato I) dei quattro punti vendita dell'agenzia, senza PIP, PAC, vita di risparmio e senza le vincolate (sezione A). Testo pronto da copiare o da aprire su WhatsApp.",
     frequenza: "ogni giorno",
@@ -95,7 +105,8 @@ export const SEZIONI: Record<string, Meta> = {
   },
   L: {
     titolo: "Rinnovi auto con aumento",
-    breve: "Rinnovi dei prossimi due mesi con il premio oltre il 15% sopra quello di prima",
+    breve:
+      "Rinnovi dei prossimi due mesi con il premio oltre il 15% sopra quello di prima",
     descrizione:
       "Da chiamare prima del rinnovo: dire l'aumento in euro al mese e avere pronta un'alternativa (franchigia, garanzie). Fonte NA004, quattro punti vendita dell'agenzia.",
     frequenza: "ogni lunedi'",
@@ -156,13 +167,23 @@ type Riga = {
 const sb = () => getSupabaseClient();
 const dataOra = (iso?: string | null) =>
   iso
-    ? new Date(iso).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+    ? new Date(iso).toLocaleString("it-IT", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
     : "";
 const numero = (v: any) =>
   typeof v === "number"
-    ? v.toLocaleString("it-IT", { minimumFractionDigits: 0, maximumFractionDigits: 2, useGrouping: "always" } as unknown as Intl.NumberFormatOptions)
+    ? v.toLocaleString("it-IT", {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+        useGrouping: "always",
+      } as unknown as Intl.NumberFormatOptions)
     : String(v ?? "");
-const CAMPI_SOLDI = /premio|recuperare|recuperato|aumento|rca|provvigione|scarto/i;
+const CAMPI_SOLDI =
+  /premio|recuperare|recuperato|aumento|rca|provvigione|scarto/i;
 const valore = (k: string, v: any) =>
   typeof v === "number" && CAMPI_SOLDI.test(k) ? `${numero(v)} €` : numero(v);
 
@@ -172,7 +193,9 @@ export const useInfo = () =>
     queryFn: async () => {
       const { data, error } = await sb().from("sezione_info").select("*");
       if (error) throw error;
-      return Object.fromEntries((data as Info[]).map((i) => [i.sezione, i])) as Record<string, Info>;
+      return Object.fromEntries(
+        (data as Info[]).map((i) => [i.sezione, i]),
+      ) as Record<string, Info>;
     },
   });
 
@@ -187,41 +210,80 @@ const TabelleSP = ({ r }: { r: any }) => {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        Da inizio anno a {per(r.periodo)}, confronto con {per(r.periodo_ap)}. {r.nota}
+        Da inizio anno a {per(r.periodo)}, confronto con {per(r.periodo_ap)}.{" "}
+        {r.nota}
       </p>
       {Object.entries(nomi).map(([k, t]) => (
-        <div key={k} className="rounded-lg border bg-card p-4 overflow-x-auto">
-          <h2 className="font-semibold mb-2">{t}</h2>
-          <table className="w-full text-sm tabular-nums">
-            <thead>
-              <tr className="text-muted-foreground text-left">
-                <th className="font-normal py-1">Nome</th>
-                <th className="font-normal text-right">Premi</th>
-                <th className="font-normal text-right">Sinistri</th>
-                <th className="font-normal text-right">N.</th>
-                <th className="font-normal text-right">S/P</th>
-                <th className="font-normal text-right">Anno prima</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(r.tabelle?.[k] ?? []).map((x: any) => (
-                <tr key={x.nome} className={`border-t ${x.nome === "TOTALE" ? "font-semibold" : ""}`}>
-                  <td className="py-1 pr-2">{x.nome}</td>
-                  <td className="text-right">{numero(Math.round(x.premi))} €</td>
-                  <td className="text-right">{numero(Math.round(x.sinistri))} €</td>
-                  <td className="text-right">{x.n_sinistri}</td>
-                  <td className={`text-right ${x.sp != null && x.sp > 65 ? "text-red-700 dark:text-red-400" : ""}`}>
-                    {x.sp != null ? `${numero(x.sp)}%` : "n.d."}
-                    {x.sp != null && x.sp > 65 ? " ⚠" : ""}
-                  </td>
-                  <td className="text-right text-muted-foreground">{x.sp_ap != null ? `${numero(x.sp_ap)}%` : "n.d."}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <TabellaSP key={k} titolo={t} righe={r.tabelle?.[k] ?? []} />
       ))}
       <p className="text-xs text-muted-foreground">⚠ = S/P sopra il 65%.</p>
+    </div>
+  );
+};
+
+/** 02/12/2026: the S/P tables are sortable (click on a heading); the TOTALE row stays at the bottom. */
+const COLONNE_SP: [string, Verso][] = [
+  ["Nome", "su"],
+  ["Premi", "giu"],
+  ["Sinistri", "giu"],
+  ["N.", "giu"],
+  ["S/P", "giu"],
+  ["Anno prima", "giu"],
+];
+const valoreSP = (x: any, colonna: number): Cella =>
+  [x.nome, x.premi, x.sinistri, x.n_sinistri, x.sp, x.sp_ap][colonna] ?? null;
+
+const TabellaSP = ({ titolo, righe }: { titolo: string; righe: any[] }) => {
+  const [ordine, setOrdine] = useState<Ordine | null>(null);
+  const mostrate = [
+    ...ordinaOggetti(
+      righe.filter((x) => x.nome !== "TOTALE"),
+      valoreSP,
+      ordine,
+    ),
+    ...righe.filter((x) => x.nome === "TOTALE"),
+  ];
+  return (
+    <div className="rounded-lg border bg-card p-4 overflow-x-auto">
+      <h2 className="font-semibold mb-2">{titolo}</h2>
+      <table className="w-full text-sm tabular-nums">
+        <thead>
+          <tr className="text-muted-foreground text-left">
+            {COLONNE_SP.map(([testo, primo], i) => (
+              <TitoloOrdina
+                key={testo}
+                testo={testo}
+                colonna={i}
+                ordine={ordine}
+                destra={i > 0}
+                onClick={() => setOrdine((o) => prossimoOrdineCon(o, i, primo))}
+              />
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {mostrate.map((x: any) => (
+            <tr
+              key={x.nome}
+              className={`border-t ${x.nome === "TOTALE" ? "font-semibold" : ""}`}
+            >
+              <td className="py-1 pr-2">{x.nome}</td>
+              <td className="text-right">{numero(Math.round(x.premi))} €</td>
+              <td className="text-right">{numero(Math.round(x.sinistri))} €</td>
+              <td className="text-right">{x.n_sinistri}</td>
+              <td
+                className={`text-right ${x.sp != null && x.sp > 65 ? "text-red-700 dark:text-red-400" : ""}`}
+              >
+                {x.sp != null ? `${numero(x.sp)}%` : "n.d."}
+                {x.sp != null && x.sp > 65 ? " ⚠" : ""}
+              </td>
+              <td className="text-right text-muted-foreground">
+                {x.sp_ap != null ? `${numero(x.sp_ap)}%` : "n.d."}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 };
@@ -231,10 +293,15 @@ const Scheda = ({ r, campoTitolo }: { r: Riga; campoTitolo: string }) => {
   const [nota, setNota] = useState(r.nota ?? "");
   const salva = useMutation({
     mutationFn: async (campi: { fatto?: boolean; nota?: string }) => {
-      const { error } = await sb().from("sezione_righe").update(campi).eq("sezione", r.sezione).eq("chiave", r.chiave);
+      const { error } = await sb()
+        .from("sezione_righe")
+        .update(campi)
+        .eq("sezione", r.sezione)
+        .eq("chiave", r.chiave);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["sezione_righe", r.sezione] }),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["sezione_righe", r.sezione] }),
   });
   const { telefono, whatsapp, testo, _campi, ...resto } = r.dati;
   const titolo = resto[campoTitolo] ?? r.chiave;
@@ -245,7 +312,9 @@ const Scheda = ({ r, campoTitolo }: { r: Riga; campoTitolo: string }) => {
     .map((k) => [k, resto[k]] as [string, any])
     .filter(([k, v]) => k !== campoTitolo && v !== "" && v != null);
   return (
-    <div className={`rounded-lg border bg-card p-4 flex flex-col gap-2 ${r.fatto ? "opacity-60" : ""}`}>
+    <div
+      className={`rounded-lg border bg-card p-4 flex flex-col gap-2 ${r.fatto ? "opacity-60" : ""}`}
+    >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="font-semibold truncate">{titolo}</div>
@@ -281,7 +350,10 @@ const Scheda = ({ r, campoTitolo }: { r: Riga; campoTitolo: string }) => {
       {(telefono || whatsapp) && (
         <div className="flex flex-wrap gap-2">
           {telefono && (
-            <a className="rounded-md border px-3 py-1.5 text-sm no-underline text-foreground" href={`tel:+${telefono}`}>
+            <a
+              className="rounded-md border px-3 py-1.5 text-sm no-underline text-foreground"
+              href={`tel:+${telefono}`}
+            >
               Chiama +{telefono}
             </a>
           )}
@@ -310,22 +382,35 @@ const Scheda = ({ r, campoTitolo }: { r: Riga; campoTitolo: string }) => {
           Ultima modifica {r.modificato_da}, {dataOra(r.modificato_il)}
         </div>
       )}
-      {salva.isError && <div className="text-xs text-red-700">Non salvato: {String((salva.error as any)?.message)}</div>}
+      {salva.isError && (
+        <div className="text-xs text-red-700">
+          Non salvato: {String((salva.error as any)?.message)}
+        </div>
+      )}
     </div>
   );
 };
 
 /** Pagina di una sezione. */
-export const SezionePage = ({ sezione, dentro = false }: { sezione?: string; dentro?: boolean } = {}) => {
+export const SezionePage = ({
+  sezione,
+  dentro = false,
+}: { sezione?: string; dentro?: boolean } = {}) => {
   const { lettera = "" } = useParams();
   // 23/11/2026: the Da fare page shows the lists inside its own blocks (sezione given, no page header)
   const s = (sezione ?? lettera).toUpperCase();
   const meta = SEZIONI[s];
   const { data: info, isPending: infoInCarico } = useInfo();
-  const [filtro, setFiltro] = useState<"da_fare" | "fatti" | "tutti" | "spente">("da_fare");
+  const [filtro, setFiltro] = useState<
+    "da_fare" | "fatti" | "tutti" | "spente"
+  >("da_fare");
   const [gruppo, setGruppo] = useState<string>("");
   const [cerca, setCerca] = useState("");
-  const { data: righe, isPending, error } = useQuery({
+  const {
+    data: righe,
+    isPending,
+    error,
+  } = useQuery({
     queryKey: ["sezione_righe", s],
     enabled: !!meta && s !== "F" && !meta.inArrivo,
     queryFn: async () => {
@@ -341,7 +426,9 @@ export const SezionePage = ({ sezione, dentro = false }: { sezione?: string; den
   });
   const gruppi = useMemo(() => {
     const c: Record<string, number> = {};
-    (righe ?? []).filter((r) => r.attiva && !r.fatto).forEach((r) => (c[r.gruppo ?? ""] = (c[r.gruppo ?? ""] ?? 0) + 1));
+    (righe ?? [])
+      .filter((r) => r.attiva && !r.fatto)
+      .forEach((r) => (c[r.gruppo ?? ""] = (c[r.gruppo ?? ""] ?? 0) + 1));
     return c;
   }, [righe]);
   const visibili = (righe ?? []).filter((r) => {
@@ -349,7 +436,11 @@ export const SezionePage = ({ sezione, dentro = false }: { sezione?: string; den
     if (filtro === "fatti" && !r.fatto) return false;
     if (filtro === "spente" && r.attiva) return false;
     if (gruppo && r.gruppo !== gruppo) return false;
-    if (cerca && !JSON.stringify(r.dati).toLowerCase().includes(cerca.toLowerCase())) return false;
+    if (
+      cerca &&
+      !JSON.stringify(r.dati).toLowerCase().includes(cerca.toLowerCase())
+    )
+      return false;
     return true;
   });
 
@@ -357,7 +448,13 @@ export const SezionePage = ({ sezione, dentro = false }: { sezione?: string; den
   const i = info?.[s];
   const riepilogo = i?.riepilogo ?? {};
   return (
-    <div className={dentro ? "flex flex-col gap-4" : "flex flex-col gap-4 max-w-5xl mx-auto w-full px-4 pt-2 pb-28 md:px-0 md:pt-0 md:pb-8"}>
+    <div
+      className={
+        dentro
+          ? "flex flex-col gap-4"
+          : "flex flex-col gap-4 max-w-5xl mx-auto w-full px-4 pt-2 pb-28 md:px-0 md:pt-0 md:pb-8"
+      }
+    >
       <div>
         {!dentro && (
           <>
@@ -369,21 +466,36 @@ export const SezionePage = ({ sezione, dentro = false }: { sezione?: string; den
         )}
         <p className="text-sm text-muted-foreground">{meta.descrizione}</p>
         <p className="text-xs text-muted-foreground mt-1">
-          {i ? `Aggiornata il ${dataOra(i.aggiornato_il)}` : infoInCarico ? "..." : "Non ancora aggiornata"}, {meta.frequenza}.
+          {i
+            ? `Aggiornata il ${dataOra(i.aggiornato_il)}`
+            : infoInCarico
+              ? "..."
+              : "Non ancora aggiornata"}
+          , {meta.frequenza}.
         </p>
       </div>
 
-      {meta.inArrivo && <div className="rounded-lg border bg-card p-4 text-sm">{meta.inArrivo}.</div>}
+      {meta.inArrivo && (
+        <div className="rounded-lg border bg-card p-4 text-sm">
+          {meta.inArrivo}.
+        </div>
+      )}
       {s === "F" &&
         (i ? (
           <TabelleSP r={riepilogo} />
         ) : (
-          <div className="text-sm text-muted-foreground">{infoInCarico ? "Carico..." : "Nessun dato ancora."}</div>
+          <div className="text-sm text-muted-foreground">
+            {infoInCarico ? "Carico..." : "Nessun dato ancora."}
+          </div>
         ))}
 
       {s !== "F" && !meta.inArrivo && (
         <>
-          {s === "H" ? <DecadeH r={riepilogo} /> : <Riepilogo s={s} r={riepilogo} />}
+          {s === "H" ? (
+            <DecadeH r={riepilogo} />
+          ) : (
+            <Riepilogo s={s} r={riepilogo} />
+          )}
           <div className="flex flex-wrap items-center gap-2">
             {(
               [
@@ -420,14 +532,22 @@ export const SezionePage = ({ sezione, dentro = false }: { sezione?: string; den
               onChange={(e) => setCerca(e.target.value)}
             />
           </div>
-          {isPending && <div className="text-sm text-muted-foreground">Carico...</div>}
+          {isPending && (
+            <div className="text-sm text-muted-foreground">Carico...</div>
+          )}
           {error && <ErroreCaricamento cosa="la sezione" errore={error} />}
           {!isPending && visibili.length === 0 && (
-            <div className="text-sm text-muted-foreground">Niente da mostrare con questi filtri.</div>
+            <div className="text-sm text-muted-foreground">
+              Niente da mostrare con questi filtri.
+            </div>
           )}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {visibili.map((r) => (
-              <Scheda key={r.chiave} r={r} campoTitolo={meta.titoloRiga ?? "Cliente"} />
+              <Scheda
+                key={r.chiave}
+                r={r}
+                campoTitolo={meta.titoloRiga ?? "Cliente"}
+              />
             ))}
           </div>
         </>
@@ -438,13 +558,26 @@ export const SezionePage = ({ sezione, dentro = false }: { sezione?: string; den
 
 const Riepilogo = ({ s, r }: { s: string; r: any }) => {
   const voci: [string, any][] = [];
-  if (s === "A") voci.push(["Titoli", r.totale], ["Premio", r.premio != null ? `${numero(r.premio)} €` : null]);
-  if (s === "B")
-    (Array.isArray(r.conteggi) ? r.conteggi : Object.entries(r.conteggi ?? {})).forEach(([k, v]: [string, any]) =>
-      voci.push([k, v]),
+  if (s === "A")
+    voci.push(
+      ["Titoli", r.totale],
+      ["Premio", r.premio != null ? `${numero(r.premio)} €` : null],
     );
-  if (s === "C") Object.entries(r.per_gruppo ?? {}).forEach(([k, v]) => voci.push([k, v]));
-  if (s === "D") voci.push(["Pratiche aperte", r.totale], ["Da recuperare", r.da_recuperare != null ? `${numero(r.da_recuperare)} €` : null]);
+  if (s === "B")
+    (Array.isArray(r.conteggi)
+      ? r.conteggi
+      : Object.entries(r.conteggi ?? {})
+    ).forEach(([k, v]: [string, any]) => voci.push([k, v]));
+  if (s === "C")
+    Object.entries(r.per_gruppo ?? {}).forEach(([k, v]) => voci.push([k, v]));
+  if (s === "D")
+    voci.push(
+      ["Pratiche aperte", r.totale],
+      [
+        "Da recuperare",
+        r.da_recuperare != null ? `${numero(r.da_recuperare)} €` : null,
+      ],
+    );
   if (s === "E")
     voci.push(...(Object.entries(r.per_stato ?? {}) as [string, any][]), [
       "Aumento in attesa",
@@ -454,14 +587,17 @@ const Riepilogo = ({ s, r }: { s: string; r: any }) => {
     Object.entries(r.per_tipo ?? {}).forEach(([k, v]) => voci.push([k, v]));
   }
   if (s === "I" || s === "L")
-    (Array.isArray(r.conteggi) ? r.conteggi : []).forEach(([k, v]: [string, any]) => voci.push([k, v]));
+    (Array.isArray(r.conteggi) ? r.conteggi : []).forEach(
+      ([k, v]: [string, any]) => voci.push([k, v]),
+    );
   const vis = voci.filter(([, v]) => v != null);
   if (!vis.length) return null;
   return (
     <div className="flex flex-wrap gap-2">
       {vis.map(([k, v]) => (
         <div key={k} className="rounded-md border bg-card px-3 py-1.5 text-sm">
-          <span className="text-muted-foreground">{k}</span> <span className="font-semibold tabular-nums">{v}</span>
+          <span className="text-muted-foreground">{k}</span>{" "}
+          <span className="font-semibold tabular-nums">{v}</span>
         </div>
       ))}
       {s === "G" && r.dal && (

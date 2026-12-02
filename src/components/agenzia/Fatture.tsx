@@ -7,6 +7,7 @@
  * above the list; filters by type, status, month and supplier; on the phone the withholding goes under the supplier.
  */
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { getSupabaseClient } from "../atomic-crm/providers/supabase/supabase";
@@ -39,7 +40,14 @@ import {
 } from "./fattureUnite";
 import { dataIt, euro, nomeMese } from "./formato";
 import { Pagina } from "./Lato";
-import { Spiegato } from "./Spiega";
+import {
+  type Ordine,
+  ordinaOggetti,
+  prossimoOrdineCon,
+  type Verso,
+} from "./ordinaElenco";
+import { type Cella, Spiegato } from "./Spiega";
+import { TitoloOrdina } from "./TitoloOrdina";
 
 interface Tombale {
   rate: { data: string; importo: number; stato: string }[];
@@ -93,6 +101,18 @@ const spiegaRitenuta = (r: Fattura): Fattura["spiega"] => ({
   ...r.spiega,
   titolo: `, ritenuta`,
 });
+
+/** Columns of the month tables: heading, first direction of the sort, width/visibility (02/12/2026). */
+const COLONNE_FATTURE: [string, Verso, string][] = [
+  ["Data", "giu", "hidden sm:table-cell w-28"],
+  ["Fornitore", "su", ""],
+  ["Importo", "giu", "w-28 sm:w-32"],
+  ["Ritenuta", "giu", "hidden sm:table-cell w-28"],
+  ["Pagata il", "giu", "w-24 sm:w-48"],
+];
+
+const valoreFattura = (r: Fattura, colonna: number): Cella =>
+  [r.data, r.fornitore, r.importo, r.ritenuta, r.pagata][colonna] ?? null;
 
 const RigaElenco = ({ r }: { r: Fattura }) => (
   <tr className="border-t align-top">
@@ -244,6 +264,8 @@ export const Fatture = () => {
   const tombale = useBlocchi<unknown, Tombale | null>("tombale");
   const controllo = useBlocchi<unknown, Controllo | null>("controllo_fatture");
   const [parametri, setParametri] = useSearchParams();
+  // 02/12/2026: one order for the whole page, applied inside each month
+  const [ordine, setOrdine] = useState<Ordine | null>(null);
   const tipo = (parametri.get("tipo") ?? "tutte") as Tipo | "tutte";
   const stato = (parametri.get("stato") ?? "tutti") as Stato | "tutti";
   const mese = parametri.get("mese") ?? "";
@@ -384,23 +406,23 @@ export const Fatture = () => {
               <table className="mt-2 w-full table-fixed tabular-nums">
                 <thead className="text-muted-foreground text-left">
                   <tr>
-                    <th className="font-normal py-1 hidden sm:table-cell w-28">
-                      Data
-                    </th>
-                    <th className="font-normal">Fornitore</th>
-                    <th className="font-normal text-right w-28 sm:w-32">
-                      Importo
-                    </th>
-                    <th className="font-normal text-right hidden sm:table-cell w-28">
-                      Ritenuta
-                    </th>
-                    <th className="font-normal text-right w-24 sm:w-48">
-                      Pagata il
-                    </th>
+                    {COLONNE_FATTURE.map(([testo, primo, classe], i) => (
+                      <TitoloOrdina
+                        key={testo}
+                        testo={testo}
+                        colonna={i}
+                        ordine={ordine}
+                        destra={i >= 2}
+                        className={classe}
+                        onClick={() =>
+                          setOrdine((o) => prossimoOrdineCon(o, i, primo))
+                        }
+                      />
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {m.righe.map((r) => (
+                  {ordinaOggetti(m.righe, valoreFattura, ordine).map((r) => (
                     <RigaElenco key={r.chiave} r={r} />
                   ))}
                 </tbody>

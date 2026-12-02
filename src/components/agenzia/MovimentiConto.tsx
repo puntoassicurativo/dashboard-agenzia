@@ -6,6 +6,7 @@
 import { useSearchParams } from "react-router";
 
 import { euro, nomeMese, tondo } from "./formato";
+import { ROSSO_USCITA, VERDE_ENTRATA } from "./coloriMovimenti";
 import { type Cella, type Elenco, ElencoCompleto, Spiegato } from "./Spiega";
 import {
   elencoMovimentiAvanzo,
@@ -124,8 +125,14 @@ export const MovimentiConto = ({ mv }: { mv: MovimentiAvanzo }) => {
         />
       </div>
       <p className="mb-2 text-sm tabular-nums">
-        Entrate <Spiegato spiega={spiegaTotali}>{euro(entrate)}</Spiegato>,
-        uscite <Spiegato spiega={spiegaTotali}>{euro(uscite)}</Spiegato>
+        Entrate{" "}
+        <Spiegato spiega={spiegaTotali} className={VERDE_ENTRATA}>
+          {euro(entrate)}
+        </Spiegato>
+        , uscite{" "}
+        <Spiegato spiega={spiegaTotali} className={ROSSO_USCITA}>
+          {euro(uscite)}
+        </Spiegato>
       </p>
       <ElencoCompleto elenco={treColonne(elenco)} />
     </section>

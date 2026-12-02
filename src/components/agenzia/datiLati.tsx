@@ -43,6 +43,7 @@ export interface RigaLato<D> {
   ordine: number | null;
   dati: D;
   attiva: boolean;
+  prima_vista?: string | null;
   fatto: boolean;
   nota: string | null;
   modificato_da: string | null;

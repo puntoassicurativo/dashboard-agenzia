@@ -6,6 +6,8 @@
  * Totals are SNC (IRAP) + partners (INPS, IRPEF, surtaxes) + the flat-rate people the SNC pays. Computed in the
  * browser with the agent's formula (tasse.ts); nothing is saved.
  */
+import { Spiegato } from "./Spiega";
+import { type RigaSimula, spiegaSimula } from "./spiegaSimula";
 import { useState } from "react";
 
 import { Input } from "@/components/ui/input";
@@ -90,7 +92,7 @@ const Campo = ({
   </div>
 );
 
-type Riga = [string, (c: Colonna) => number | null, boolean?];
+type Riga = [string, (c: Colonna) => number | null, RigaSimula, boolean?];
 interface Colonna {
   utile: number;
   split: TaxSplit;
@@ -99,15 +101,32 @@ interface Colonna {
 }
 // a function: the partners' names come from the private names of the run (nomi.tsx)
 const righe = (): Riga[] => [
-  ["Utile fiscale", (c) => c.utile, true],
-  ["IRAP della SNC (3,9%)", (c) => c.split.irap],
-  [`Tasse e contributi di ${nomi().soci[0]}`, (c) => c.split.partners[0].total],
-  [`Tasse e contributi di ${nomi().soci[1]}`, (c) => c.split.partners[1].total],
-  ["Tasse di chi fattura alla SNC (forfettario)", (c) => c.diChiFattura],
-  ["Imposte totali, tutti insieme", (c) => c.totale, true],
-  ["Meno ritenute già trattenute", (c) => -c.split.withheld],
-  ["Resta da versare per la SNC e i soci", (c) => c.split.stillToPay, true],
-  ["Da mettere da parte ogni mese", (c) => c.split.perMonth],
+  ["Utile fiscale", (c) => c.utile, "utile", true],
+  ["IRAP della SNC (3,9%)", (c) => c.split.irap, "irap"],
+  [
+    `Tasse e contributi di ${nomi().soci[0]}`,
+    (c) => c.split.partners[0].total,
+    "socio0",
+  ],
+  [
+    `Tasse e contributi di ${nomi().soci[1]}`,
+    (c) => c.split.partners[1].total,
+    "socio1",
+  ],
+  [
+    "Tasse di chi fattura alla SNC (forfettario)",
+    (c) => c.diChiFattura,
+    "chi_fattura",
+  ],
+  ["Imposte totali, tutti insieme", (c) => c.totale, "totale", true],
+  ["Meno ritenute già trattenute", (c) => -c.split.withheld, "ritenute"],
+  [
+    "Resta da versare per la SNC e i soci",
+    (c) => c.split.stillToPay,
+    "resta",
+    true,
+  ],
+  ["Da mettere da parte ogni mese", (c) => c.split.perMonth, "mese"],
 ];
 const PARTNER_ROWS: [keyof PartnerTaxes, string, boolean?][] = [
   ["share", "Quota di utile"],
@@ -220,20 +239,34 @@ export const SimulaTasse = ({
             </tr>
           </thead>
           <tbody>
-            {righe().map(([nome, valore, forte]) => (
+            {righe().map(([nome, valore, chiave, forte]) => (
               <tr
                 key={nome}
                 className={`border-t ${forte ? "font-semibold" : ""}`}
               >
                 <td className="py-1.5 pr-2">{nome}</td>
-                {colonne.map(([t, c]) => {
+                {colonne.map(([t, c], k) => {
                   const v = c ? valore(c) : null;
                   return (
                     <td
                       key={t}
                       className="py-1.5 pl-2 text-right whitespace-nowrap"
                     >
-                      {v == null ? "" : euro(v)}
+                      {v == null || !c ? (
+                        ""
+                      ) : (
+                        <Spiegato
+                          spiega={spiegaSimula(
+                            chiave,
+                            t,
+                            c,
+                            k === 2,
+                            nomi().soci,
+                          )}
+                        >
+                          {euro(v)}
+                        </Spiegato>
+                      )}
                     </td>
                   );
                 })}

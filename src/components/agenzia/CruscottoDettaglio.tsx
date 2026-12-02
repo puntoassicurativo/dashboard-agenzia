@@ -19,6 +19,7 @@ import {
 import { Testata } from "./CruscottoSemplice";
 import { useBlocchi } from "./datiLati";
 import { ErroreCaricamento } from "./ErroreCaricamento";
+import { FiscaleSezione } from "./Fiscale";
 import {
   ConfrontoMesi,
   meseSolo,
@@ -26,6 +27,8 @@ import {
 } from "./MeseCruscotto";
 import { MovimentiConto } from "./MovimentiConto";
 import { RiquadroArea } from "./RiquadriVita";
+import { RinnoviDettaglio } from "./RinnoviDettaglio";
+import { Sezione } from "./Sezione";
 import { type Elenco, ElencoCompleto } from "./Spiega";
 import {
   elencoPassi,
@@ -52,6 +55,7 @@ const TITOLI: Record<string, string> = {
   vita: "Vita",
   protezione: "Protezione",
   delta: "Delta auto e RE",
+  rinnovi: "Tasso di rinnovo",
 };
 
 /** A list written out in a card, with its title (the same list the click on the number opens). */
@@ -218,6 +222,7 @@ export const CruscottoDettaglio = () => {
     vita: <VitaArea p={dati} area="vita" />,
     protezione: <VitaArea p={dati} area="prot" />,
     delta: <DeltaPagina p={dati} />,
+    rinnovi: <RinnoviDettaglio />,
   };
   return (
     <div className="flex flex-col gap-4 max-w-6xl mx-auto w-full px-4 pt-4 pb-28 md:px-0 md:pt-0 md:pb-8">
@@ -239,7 +244,7 @@ export const CruscottoDettaglio = () => {
           Pagina non trovata. Torna al Cruscotto.
         </p>
       )}
-      {voce !== "utile-fiscale" && voce !== "delta" && (
+      {voce !== "utile-fiscale" && voce !== "delta" && voce !== "rinnovi" && (
         <p className="text-xs text-muted-foreground">
           Mese scelto: {meseSolo(dati.m.mese)} {dati.m.mese.slice(0, 4)}.
         </p>
@@ -264,6 +269,13 @@ export const UtileFiscaleSolo = () => {
     <div className="flex flex-col gap-4 max-w-6xl mx-auto w-full px-4 pb-28 md:px-0 md:pb-8">
       <h1 className="text-xl font-semibold">Utile fiscale previsto</h1>
       <UtileFiscale p={dati} />
+      <Sezione
+        id="tasse.calcolo-esteso"
+        titolo="Il calcolo per esteso"
+        riassunto="obiettivo, costi che non si deducono, mutui, cose da confermare con lo studio"
+      >
+        <FiscaleSezione />
+      </Sezione>
     </div>
   );
 };

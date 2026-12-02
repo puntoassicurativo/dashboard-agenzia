@@ -37,6 +37,8 @@ export interface Elenco {
   righe: Cella[][];
   totale?: Cella[];
   nota?: string;
+  /** line above the table; default "Importi in euro." (lists of counts say what they count) */
+  unita?: string;
 }
 
 export interface Spiegazione {
@@ -99,7 +101,9 @@ const CELLA = "py-1.5 pr-2 sm:pr-3";
 
 export const ElencoCompleto = ({ elenco }: { elenco: Elenco }) => (
   <div className="overflow-x-auto">
-    <p className="mb-1 text-xs text-muted-foreground">Importi in euro.</p>
+    <p className="mb-1 text-xs text-muted-foreground">
+      {elenco.unita ?? "Importi in euro."}
+    </p>
     <table className="w-full text-xs sm:text-sm tabular-nums">
       <thead className="text-left text-muted-foreground">
         <tr>

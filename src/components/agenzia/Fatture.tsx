@@ -88,6 +88,12 @@ const COLORE: Record<Stato, string> = {
   "da verificare": "text-amber-700",
 };
 
+/** Same explanation as the amount (it already has the withholding row), with a name of its own. */
+const spiegaRitenuta = (r: Fattura): Fattura["spiega"] => ({
+  ...r.spiega,
+  titolo: `, ritenuta`,
+});
+
 const RigaElenco = ({ r }: { r: Fattura }) => (
   <tr className="border-t align-top">
     <td className="py-1.5 pr-2 whitespace-nowrap hidden sm:table-cell">
@@ -100,7 +106,10 @@ const RigaElenco = ({ r }: { r: Fattura }) => (
         {r.dettaglio}
         {/* the withholding column is hidden on the phone: the figure goes here instead (24/11/2026) */}
         {r.ritenuta ? (
-          <span className="sm:hidden">, ritenuta {euro(r.ritenuta)}</span>
+          <span className="sm:hidden">
+            , ritenuta{" "}
+            <Spiegato spiega={spiegaRitenuta(r)}>{euro(r.ritenuta)}</Spiegato>
+          </span>
         ) : null}
       </span>
     </td>
@@ -108,7 +117,11 @@ const RigaElenco = ({ r }: { r: Fattura }) => (
       <Spiegato spiega={r.spiega}>{testoImporto(r)}</Spiegato>
     </td>
     <td className="py-1.5 pl-2 text-right hidden sm:table-cell whitespace-nowrap">
-      {r.ritenuta ? euro(r.ritenuta) : ""}
+      {r.ritenuta ? (
+        <Spiegato spiega={spiegaRitenuta(r)}>{euro(r.ritenuta)}</Spiegato>
+      ) : (
+        ""
+      )}
     </td>
     <td className={`py-1.5 pl-2 text-right ${COLORE[r.stato]}`}>{r.pagata}</td>
   </tr>

@@ -81,7 +81,7 @@ export const ConNomi = ({ children }: { children: ReactNode }) => {
   return <>{children}</>;
 };
 
-/** "conto premi 222" style labels, one place for the wording. */
+/** "conto premi <number>" style labels, one place for the wording. */
 export const conto = {
   premi: () => `conto premi ${nomi().conto_premi}`,
   gest: () => `conto gestionale ${nomi().conto_gest}`,

@@ -64,10 +64,12 @@ describe("FiscaleBlocco", () => {
       .element(screen.getByText(/Costi che non si deducono: Voce di prova/))
       .toBeVisible();
     await expect
-      .element(screen.getByText(/la dà Mauro con la dichiarazione/))
+      .element(screen.getByText(/la dà lo studio con la dichiarazione/))
       .toBeVisible();
     await expect
-      .element(screen.getByText(/Per provare altri numeri: Contabilità/))
+      .element(
+        screen.getByText(/Per provare altri numeri: Tasse, Simula tasse/),
+      )
       .toBeVisible();
   });
 

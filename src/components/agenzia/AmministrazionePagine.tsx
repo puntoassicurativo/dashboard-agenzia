@@ -329,6 +329,8 @@ interface DatiScadenza {
   cosa: string;
   stato: string;
   dettaglio: string;
+  /** who handles the row (plan step 8, from the agent's data) */
+  chi?: string;
 }
 
 export const Scadenze = ({ dentro = false }: { dentro?: boolean }) => {
@@ -353,8 +355,15 @@ export const Scadenze = ({ dentro = false }: { dentro?: boolean }) => {
         <span className="font-medium">
           {dataIt(r.dati.scadenza)} {r.dati.cosa}
         </span>
-        <span className={colore(r.fatto ? "fatto" : r.dati.stato)}>
-          {r.fatto ? "fatto" : r.dati.stato}
+        <span className="flex flex-wrap items-baseline gap-2">
+          {r.dati.chi && (
+            <span className="rounded-full border px-2 text-xs text-muted-foreground">
+              tocca a {r.dati.chi}
+            </span>
+          )}
+          <span className={colore(r.fatto ? "fatto" : r.dati.stato)}>
+            {r.fatto ? "fatto" : r.dati.stato}
+          </span>
         </span>
       </div>
       <div className="text-muted-foreground">{r.dati.dettaglio}</div>

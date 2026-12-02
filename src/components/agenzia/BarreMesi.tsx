@@ -25,12 +25,15 @@ export const BarreMesi = ({
   anno,
   etichetta,
   evidenzia,
+  formato = euro,
 }: {
   punti: PuntoMese[];
   anno: number;
   etichetta: string;
   /** month shown by the tile in "Mese": the other months of this year in a lighter blue */
   evidenzia?: string;
+  /** how the hover writes a figure (default whole euro; the renewal rate writes a percentage) */
+  formato?: (v: number) => string;
 }) => {
   const [sopra, setSopra] = useState<number | null>(null);
   if (punti.length < 2) return null;
@@ -111,10 +114,10 @@ export const BarreMesi = ({
             {p.parziale ? " (fino a ieri)" : ""}
           </div>
           <div>
-            {anno}: {euro(p.ac)}
+            {anno}: {formato(p.ac)}
           </div>
           <div>
-            {anno - 1}: {euro(p.ap)}
+            {anno - 1}: {formato(p.ap)}
           </div>
         </div>
       )}

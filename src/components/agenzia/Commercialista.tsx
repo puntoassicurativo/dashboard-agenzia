@@ -3,6 +3,8 @@
  * date), deductions, withholding taxes and hand-written values, downloaded as a CSV built in the browser from the data
  * already in Supabase (andamento_blocchi type "commercialista", agent pna.py). No external service.
  */
+import { Spiegato } from "./Spiega";
+import { spiegaCifra } from "./spiegaSchede";
 import { useQuery } from "@tanstack/react-query";
 
 import { getSupabaseClient } from "../atomic-crm/providers/supabase/supabase";
@@ -106,6 +108,9 @@ export const csvRiepilogo = (mese: string, r: Riepilogo): string => {
   return righe.map((x) => x.map(cella).join(";")).join("\r\n");
 };
 
+const FONTE_COMPETENZE =
+  "prospetto competenze della compagnia da BusinessObjects, letto dal giro della mattina";
+
 export const RiepilogoBlocco = ({
   mese,
   r,
@@ -132,20 +137,47 @@ export const RiepilogoBlocco = ({
       <p className="text-muted-foreground">
         Competenze della compagnia di {nomeMese(mese)} e da gennaio, codice per
         codice, con trattenute e ritenute. È il "totale competenze" che si manda
-        a Mauro.
+        allo studio.
       </p>
       <ul className="tabular-nums">
         <li className="flex justify-between gap-3 border-t py-1">
           <span>Totale competenze da gennaio</span>
-          <span>{euro(r.ricavi_progressivo)}</span>
+          <Spiegato
+            spiega={spiegaCifra(
+              "Totale competenze da gennaio",
+              r.ricavi_progressivo,
+              `Somma delle competenze della compagnia, codice per codice, da gennaio a ${nomeMese(mese)}.`,
+              FONTE_COMPETENZE,
+            )}
+          >
+            {euro(r.ricavi_progressivo)}
+          </Spiegato>
         </li>
         <li className="flex justify-between gap-3 border-t py-1">
           <span>Trattenute della compagnia da gennaio</span>
-          <span>{euro(r.trattenute_progressivo)}</span>
+          <Spiegato
+            spiega={spiegaCifra(
+              "Trattenute della compagnia da gennaio",
+              r.trattenute_progressivo,
+              `Somma delle trattenute fatte dalla compagnia da gennaio a ${nomeMese(mese)}.`,
+              FONTE_COMPETENZE,
+            )}
+          >
+            {euro(r.trattenute_progressivo)}
+          </Spiegato>
         </li>
         <li className="flex justify-between gap-3 border-t py-1">
           <span>Ritenute d'acconto da gennaio</span>
-          <span>{euro(r.ritenuta_progressivo)}</span>
+          <Spiegato
+            spiega={spiegaCifra(
+              "Ritenute d'acconto da gennaio",
+              r.ritenuta_progressivo,
+              `Ritenute d'acconto trattenute dalla compagnia da gennaio a ${nomeMese(mese)}: tasse già pagate.`,
+              FONTE_COMPETENZE,
+            )}
+          >
+            {euro(r.ritenuta_progressivo)}
+          </Spiegato>
         </li>
       </ul>
       <button

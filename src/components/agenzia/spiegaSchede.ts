@@ -1,6 +1,6 @@
 /**
  * Explanations of the numbers in the partners' tabs Personale, Ritenute, Mutui and Estratti broker (review R013,
- * 23/11/2026: "every number is justified, on the spot"). Pure functions: the pages only lay the agent's figures out.
+ * 23/11/2026: "every number is justified, on the spot"; Estratti broker added on 30/11/2026, plan step 9). Pure functions: the pages only lay the agent's figures out.
  */
 import { dataIt, nomeMese, tondo } from "./formato";
 import type { Cella, RigaCalcolo, Spiegazione } from "./Spiega";
@@ -101,3 +101,44 @@ export const spiegaCifra = (
   calcolo: [{ voce: titolo, valore: tondo(valore), segno: "=" }],
   fonte,
 });
+
+/** Estratti broker (30/11/2026, plan step 9): the net amount of the broker's statement against the Saldi outflow. */
+export const spiegaBroker = (r: {
+  broker: string;
+  mese: string;
+  provvigioni: number;
+  ritenuta: number;
+  netto: number;
+  tipo: string;
+  arrivato: string;
+  mese_saldi: string;
+  uscita_saldi: number | null;
+  differenza: number | null;
+}): Spiegazione => {
+  const doc = r.tipo === "fattura" ? "fattura" : "estratto conto";
+  const calcolo: RigaCalcolo[] = [
+    { voce: "Provvigioni del broker", valore: r.provvigioni },
+    { voce: "Ritenuta", valore: r.ritenuta, segno: "-" },
+    { voce: "Netto da girare", valore: r.netto, segno: "=" },
+  ];
+  if (r.uscita_saldi != null && r.differenza != null)
+    calcolo.push(
+      {
+        voce: `Uscita del foglio Saldi di ${nomeMese(r.mese_saldi)}`,
+        valore: r.uscita_saldi,
+      },
+      { voce: "Netto da girare", valore: r.netto, segno: "-" },
+      { voce: "Differenza", valore: r.differenza, segno: "=" },
+    );
+  return {
+    titolo: `${r.broker}, ${nomeMese(r.mese)}`,
+    cosa:
+      r.uscita_saldi == null
+        ? `Netto della ${doc} del broker. Il foglio Saldi di ${nomeMese(r.mese_saldi)} non ha ancora l'uscita da confrontare.`
+        : "Netto della " +
+          doc +
+          " del broker contro l'uscita scritta nel foglio Saldi del mese dopo. Sotto 1 euro conta come uguale.",
+    calcolo,
+    fonte: `${doc} del broker arrivata il ${dataIt(r.arrivato)}; foglio Saldi di ${nomeMese(r.mese_saldi)}`,
+  };
+};

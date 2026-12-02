@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 
+import { conChi } from "./chiNuove";
 import { useRighe } from "./datiLati";
 import { dataIt, nomeMese } from "./formato";
 
@@ -26,6 +27,8 @@ export interface ScadenzaDaFare {
   scadenza: string;
   cosa: string;
   stato: string;
+  /** who handles the row (plan step 8): written after the line */
+  chi?: string;
 }
 
 const GIORNI_DECADI = 45;
@@ -91,7 +94,9 @@ export const cosaDaFare = (
       (s) => !/fatto/.test(s.stato) && s.scadenza >= dal && s.scadenza <= al,
     )
     .sort((a, b) => a.scadenza.localeCompare(b.scadenza))
-    .forEach((s) => out.push(`${dataIt(s.scadenza)} ${s.cosa} (${s.stato})`));
+    .forEach((s) =>
+      out.push(conChi(`${dataIt(s.scadenza)} ${s.cosa} (${s.stato})`, s.chi)),
+    );
   return out;
 };
 

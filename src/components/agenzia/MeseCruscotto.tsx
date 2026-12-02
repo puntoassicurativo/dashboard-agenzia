@@ -138,7 +138,8 @@ const AncoraDaFare = ({ m }: { m: MeseRiepilogo }) => {
   return (
     <div className="mt-1 flex flex-col gap-1">
       <span className="font-semibold text-foreground">
-        {meseSolo(m.mese)} {annoPrima} intero {euro(m.provv_ap_mese)}
+        {meseSolo(m.mese)} {annoPrima} intero{" "}
+        <Forse spiega={spiegaMancano(m)}>{euro(m.provv_ap_mese)}</Forse>
         {m.mancano > 0 ? ": mancano " : ": superato di "}
         <Forse spiega={spiegaMancano(m)}>{euro(Math.abs(m.mancano))}</Forse>
       </span>

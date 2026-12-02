@@ -1,3 +1,5 @@
+import { Spiegato } from "./Spiega";
+import { spiegaCifra } from "./spiegaSchede";
 import { Commercialista } from "./Commercialista";
 import { DomandeStudio } from "./DomandeStudio";
 import { useBlocchi } from "./datiLati";
@@ -34,7 +36,12 @@ const nomeConto = (c: (typeof CONTI)[number]): string => {
   }[c];
 };
 
-/** Contabilita' > Per lo studio (phase 10): monthly package for the accountant plus the existing summary. */
+const FONTE_PACCHETTO =
+  "estratti conto letti dal giro della mattina, gli stessi movimenti del pacchetto per lo studio";
+const FONTE_MUTUI =
+  "piani di ammortamento dei mutui letti dal giro della mattina";
+
+/** Tasse > Per lo studio (phase 10): monthly package for the accountant plus the existing summary. */
 export const PerLoStudio = () => {
   const q = useBlocchi<Pacchetto, unknown>("studio");
   if (q.isPending)
@@ -75,8 +82,30 @@ export const PerLoStudio = () => {
                       <tr key={c} className="border-t">
                         <td>{nomeConto(c)}</td>
                         <td className="text-right">{v.movimenti}</td>
-                        <td className="text-right">{euro(v.entrate)}</td>
-                        <td className="text-right">{euro(v.uscite)}</td>
+                        <td className="text-right">
+                          <Spiegato
+                            spiega={spiegaCifra(
+                              `Entrate di ${nomeMese(p.mese)}, ${nomeConto(c)}`,
+                              v.entrate,
+                              `Somma dei ${v.movimenti} movimenti del mese che entrano sul conto: gli stessi del file per lo studio.`,
+                              FONTE_PACCHETTO,
+                            )}
+                          >
+                            {euro(v.entrate)}
+                          </Spiegato>
+                        </td>
+                        <td className="text-right">
+                          <Spiegato
+                            spiega={spiegaCifra(
+                              `Uscite di ${nomeMese(p.mese)}, ${nomeConto(c)}`,
+                              v.uscite,
+                              `Somma dei movimenti del mese che escono dal conto: gli stessi del file per lo studio.`,
+                              FONTE_PACCHETTO,
+                            )}
+                          >
+                            {euro(v.uscite)}
+                          </Spiegato>
+                        </td>
                       </tr>,
                     ]
                   : [];
@@ -107,8 +136,30 @@ export const PerLoStudio = () => {
                       <td>
                         {x.nome} (n. {x.mutuo})
                       </td>
-                      <td className="text-right">{euro(x.interessi_mese)}</td>
-                      <td className="text-right">{euro(x.interessi_anno)}</td>
+                      <td className="text-right">
+                        <Spiegato
+                          spiega={spiegaCifra(
+                            `Interessi di ${nomeMese(p.mese)}, ${x.nome}`,
+                            x.interessi_mese,
+                            "Quota interessi della rata del mese, dal piano di ammortamento del mutuo.",
+                            FONTE_MUTUI,
+                          )}
+                        >
+                          {euro(x.interessi_mese)}
+                        </Spiegato>
+                      </td>
+                      <td className="text-right">
+                        <Spiegato
+                          spiega={spiegaCifra(
+                            `Interessi da gennaio, ${x.nome}`,
+                            x.interessi_anno,
+                            "Somma delle quote interessi delle rate da gennaio: da confrontare con la certificazione della banca.",
+                            FONTE_MUTUI,
+                          )}
+                        >
+                          {euro(x.interessi_anno)}
+                        </Spiegato>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

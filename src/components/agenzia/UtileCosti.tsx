@@ -10,13 +10,11 @@ import { Link, useSearchParams } from "react-router";
 
 import { getSupabaseClient } from "../atomic-crm/providers/supabase/supabase";
 import { cn } from "@/lib/utils";
-import AndamentoPage from "./Andamento";
 import type { InfoModello } from "./ContoAgenzia";
 import { ErroreCaricamento } from "./ErroreCaricamento";
 import { useBloccoFiscale } from "./Fiscale";
 import { dataIt, euro } from "./formato";
 import { Pagina } from "./Lato";
-import { Sezione } from "./Sezione";
 import { ElencoCompleto, type Spiegazione, Spiegato } from "./Spiega";
 import type { FiscaleCruscotto } from "./spiegaCruscotto";
 import { Tendina } from "./Tendina";
@@ -553,14 +551,6 @@ export const UtileBlocchi = () => {
           conCassetto={conCassetto}
         />
       ))}
-
-      <Sezione
-        id="utile-costi.calcoli"
-        titolo="I calcoli di oggi"
-        riassunto="mese virtuoso, ponte dalla banca, voci, commercialista, estratti"
-      >
-        <AndamentoPage dentro />
-      </Sezione>
     </Pagina>
   );
 };

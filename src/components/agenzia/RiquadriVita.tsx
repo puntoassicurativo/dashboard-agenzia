@@ -56,7 +56,9 @@ export const RiquadroArea = ({
       colore={info.diff[area] >= 0 ? "verde" : "rosso"}
       spiega={spiegaVitaYtd(info, area)}
     >
-      <Pillola valore={info.diff[area]} testo={`sul ${annoPrima}`} />
+      <Spiegato spiega={spiegaVitaAnnoPrima(info, area)}>
+        <Pillola valore={info.diff[area]} testo={`sul ${annoPrima}`} />
+      </Spiegato>
       <span className="text-muted-foreground">
         {annoPrima}:{" "}
         <Spiegato spiega={spiegaVitaAnnoPrima(info, area)}>

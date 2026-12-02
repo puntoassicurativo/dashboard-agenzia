@@ -1,6 +1,8 @@
 import { useAccessoUtile } from "./accesso";
 import { useBlocchi } from "./datiLati";
 import { dataIt, euro, nomeMese } from "./formato";
+import { Spiegato } from "./Spiega";
+import { spiegaBroker } from "./spiegaSchede";
 
 interface RigaBroker {
   broker: string;
@@ -54,7 +56,8 @@ export const BrokerSaldi = () => {
                 >
                   {r.tipo === "fattura" ? "Fattura" : "Estratto"} del{" "}
                   {dataIt(r.arrivato)}: provvigioni {euro(r.provvigioni)} meno
-                  ritenuta {euro(r.ritenuta)} = {euro(r.netto)}.{" "}
+                  ritenuta {euro(r.ritenuta)} ={" "}
+                  <Spiegato spiega={spiegaBroker(r)}>{euro(r.netto)}</Spiegato>.{" "}
                   {r.uscita_saldi == null
                     ? `Nel foglio Saldi di ${nomeMese(r.mese_saldi)} non c'è ancora.`
                     : uguale

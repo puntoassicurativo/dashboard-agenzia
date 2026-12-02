@@ -1,8 +1,9 @@
 /**
- * Pagina "Andamento mese" della SNC: entrate, uscite per voce, utile, prelievi dei soci, stima delle tasse.
- * Legge le tabelle utile_mese e utile_info, scritte dall'agente agenti\cruscotto_agenzia (utile.py)
- * dall'estratto conto del conto operativo. Riservata: la RLS fa vedere i dati solo agli utenti
- * elencati in utile_accesso; il menu mostra la voce solo a loro.
+ * "Controlli e correzioni" tab of Utile e costi (plan of 30/11/2026, step 7). It replaces the "I calcoli di oggi" box,
+ * which embedded the whole old "Andamento mese" page: what the new pages already show (first screen, since January,
+ * income and costs cards, accountant summary, tax estimate, statements read, phone instructions) was removed here,
+ * the checks and corrections that exist only here stay. Reads utile_mese and utile_info, written by the local agent
+ * (agenti\cruscotto_agenzia); RLS lets only users listed in utile_accesso read them.
  */
 import { ResponsiveBar } from "@nivo/bar";
 import { useQuery } from "@tanstack/react-query";
@@ -10,7 +11,6 @@ import { Fragment, useState } from "react";
 
 import { getSupabaseClient } from "../atomic-crm/providers/supabase/supabase";
 import { ErroreCaricamento } from "./ErroreCaricamento";
-import { useAccessoUtile } from "./accesso";
 import {
   CorreggiVoce,
   CosaManca,
@@ -20,17 +20,12 @@ import {
   PonteBanca,
   SpesePremi,
 } from "./ContoAgenzia";
-import { type Anno, DaGennaio, useBloccoAnno } from "./DaGennaio";
-import { Commercialista } from "./Commercialista";
-import { Estratti } from "./Estratti";
-import { AvvisoUtile, FiscaleBlocco, useBloccoFiscale } from "./Fiscale";
+import { type Anno, useBloccoAnno } from "./DaGennaio";
 import { Flussi } from "./Flussi";
 import { MeseVirtuoso, useBlocchiSaldi } from "./MeseVirtuoso";
 import { Pna } from "./Pna";
 import { Sezione } from "./Sezione";
-import { Telefono } from "./Telefono";
-import { VideataAndamento } from "./Videata";
-import { conto, nomi } from "./nomi";
+import { nomi } from "./nomi";
 
 type Voci = Record<string, number>;
 type Dettaglio = Record<string, { chi: string; importo: number }[]>;
@@ -99,9 +94,6 @@ const num = (v: number) =>
   Math.round(v).toLocaleString("it-IT", {
     useGrouping: "always",
   } as unknown as Intl.NumberFormatOptions);
-const dataIt = (iso: string) =>
-  new Date(iso + "T12:00:00").toLocaleDateString("it-IT");
-
 const useAndamento = () =>
   useQuery({
     queryKey: ["utile", "dati"],
@@ -139,35 +131,6 @@ const useAndamento = () =>
       };
     },
   });
-
-const Riquadro = ({
-  titolo,
-  valore,
-  nota,
-  verde,
-}: {
-  titolo: string;
-  valore: string;
-  nota?: string;
-  verde?: boolean;
-}) => (
-  <div className="rounded-lg border bg-card p-4 flex flex-col gap-1 min-w-0">
-    <div className="text-sm text-muted-foreground">{titolo}</div>
-    <div
-      className={`text-3xl font-semibold tabular-nums tracking-tight ${verde ? "text-green-700 dark:text-green-400" : ""}`}
-    >
-      {valore}
-    </div>
-    {nota && (
-      <div className="text-sm text-muted-foreground tabular-nums">{nota}</div>
-    )}
-  </div>
-);
-
-const confronto = (prima: number | undefined, mesePrima: string | undefined) =>
-  prima == null || !mesePrima
-    ? undefined
-    : `${MESI[parseInt(mesePrima.slice(5, 7), 10) - 1]} ${euro(prima)}`;
 
 const GraficoUtile = ({ mesi }: { mesi: RigaMese[] }) => {
   // solo il mese nelle etichette: con l'anno sul telefono si accavallano (l'anno e' nella tabella)
@@ -217,9 +180,13 @@ const GraficoUtile = ({ mesi }: { mesi: RigaMese[] }) => {
   );
 };
 
+// 30/11/2026 (plan step 4): the F24 is split in its parts by the run; the old F24 item keeps what is not divided.
+// The company's tax instalments are not staff costs: they stay outside the group.
 const GRUPPO_PERSONALE = [
   "Personale dipendente",
   "Subagenti e collaboratori (bonifici netti)",
+  "Contributi e ritenute dei dipendenti, INAIL (F24)",
+  "Ritenute d'acconto di subagenti e collaboratori (F24)",
   "F24: ritenute e contributi di dipendenti e subagenti, IRAP",
 ];
 /** Outflow categories with the three staff-related ones first, next to each other under one heading. */
@@ -514,67 +481,14 @@ const VociMese = ({ m }: { m: RigaMese }) => {
   );
 };
 
-const Tasse = ({ info }: { info: Info }) => {
-  const a = info.anno;
-  const righe: [string, number, boolean?][] = [
-    [`Entrate (cassa del ${nomi().conto_gest})`, a.entrate],
-    [`Uscite dal ${conto.gest()}`, a.uscite],
-    [`Utile di cassa del ${nomi().conto_gest}`, a.utile, true],
-    ["Uscite che si possono dedurre", a.deducibili],
-    ["Reddito imponibile stimato della SNC", a.imponibile, true],
-    ["IRAP della SNC, 3,9%", a.irap],
-    ["Quota di ogni socio (metà)", a.quota_socio],
-    ["Contributi INPS commercianti per socio", a.inps_socio],
-    ["IRPEF per socio", a.irpef_socio],
-    ["Addizionali regionale e comunale per socio", a.addizionali_socio],
-    ["Tasse e contributi per socio", a.tasse_socio, true],
-    ["Tasse e contributi per tutti e due i soci", a.tasse_due_soci, true],
-    ["Prelievi dei soci negli stessi 12 mesi", a.prelievi_soci],
-  ];
-  return (
-    <div className="rounded-lg border bg-card p-4">
-      <h2 className="text-base font-semibold">
-        Tasse, stima sugli ultimi 12 mesi
-      </h2>
-      <p className="text-sm text-muted-foreground mb-2">
-        Dal {dataIt(info.periodo.stima_dal)} al {dataIt(info.periodo.al)}. È una
-        stima, la cifra vera la dà Mauro.
-      </p>
-      <table className="w-full text-sm tabular-nums">
-        <tbody>
-          {righe.map(([n, v, b]) => (
-            <tr key={n} className={`border-t ${b ? "font-semibold" : ""}`}>
-              <td className="py-1.5 pr-2">{n}</td>
-              <td className="py-1.5 text-right whitespace-nowrap">{euro(v)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <ul className="mt-3 list-disc pl-5 text-sm text-muted-foreground space-y-1">
-        {info.ipotesi.map((t) => (
-          <li key={t}>{t}</li>
-        ))}
-      </ul>
-    </div>
-  );
-};
-
-export const AndamentoPage = ({ dentro = false }: { dentro?: boolean }) => {
-  const accesso = useAccessoUtile();
+export const ControlliMese = () => {
   const anno = useBloccoAnno();
-  const fiscale = useBloccoFiscale();
   const saldi = useBlocchiSaldi();
   const { data, isPending, error } = useAndamento();
   const completi = (data?.mesi ?? []).filter((m) => !m.valori.parziale);
   const [scelto, setScelto] = useState<string | null>(null);
 
-  if (accesso.data === false)
-    return (
-      <div className="p-4 text-muted-foreground">
-        Questa pagina è riservata ai soci.
-      </div>
-    );
-  if (isPending || accesso.isPending)
+  if (isPending)
     return <div className="p-4 text-muted-foreground">Carico i dati...</div>;
   if (error) return <ErroreCaricamento errore={error} />;
   if (!data || completi.length === 0)
@@ -589,16 +503,7 @@ export const AndamentoPage = ({ dentro = false }: { dentro?: boolean }) => {
     ? completi.findIndex((m) => m.mese === scelto)
     : completi.length - 1;
   const m = completi[idx];
-  const prec = idx > 0 ? completi[idx - 1] : undefined;
   const ultimi = completi.slice(-12);
-  const prelievi = Object.entries(m.valori.sotto)
-    .filter(([k]) => /soci/i.test(k) && !/imposte/i.test(k))
-    .reduce((s, [, v]) => s + v, 0);
-  const prelieviPrec = prec
-    ? Object.entries(prec.valori.sotto)
-        .filter(([k]) => /soci/i.test(k) && !/imposte/i.test(k))
-        .reduce((s, [, v]) => s + v, 0)
-    : undefined;
   const info = data.info;
   const saldiMese = saldi.data?.mesi.find((x) => x.mese === m.mese)?.v;
   const pnaMese = Object.entries(m.valori.entrate)
@@ -606,17 +511,12 @@ export const AndamentoPage = ({ dentro = false }: { dentro?: boolean }) => {
     .reduce((s, [, v]) => s + v, 0);
 
   return (
-    <div
-      className={
-        dentro
-          ? "flex flex-col gap-4 w-full"
-          : "flex flex-col gap-4 max-w-6xl mx-auto w-full px-4 pt-2 pb-28 md:px-0 md:pt-0 md:pb-8"
-      }
-    >
+    <div className="flex flex-col gap-4 w-full">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {!dentro && (
-          <h1 className="text-xl font-semibold">Andamento mese della SNC</h1>
-        )}
+        <p className="text-sm text-muted-foreground">
+          Controlli del mese e correzioni delle voci. I numeri principali sono
+          in Utile a blocchi e nel Cruscotto.
+        </p>
         <label className="text-sm flex items-center gap-2">
           Mese
           <select
@@ -632,8 +532,72 @@ export const AndamentoPage = ({ dentro = false }: { dentro?: boolean }) => {
           </select>
         </label>
       </div>
-      <VideataAndamento mese={m.mese} />
-      {fiscale.data && <AvvisoUtile f={fiscale.data} />}
+      {data.modello && (
+        <p className="text-sm rounded border border-amber-300 bg-amber-50 px-3 py-2 dark:border-amber-800 dark:bg-amber-950/40">
+          {data.modello.nota}
+        </p>
+      )}
+      <Sezione
+        id="andamento.voci"
+        titolo="Voci del mese e correzioni"
+        riassunto={`${nomeMese(m.mese)}: uscite ${euro(-m.valori.tot_uscite)}`}
+      >
+        <VociMese m={m} />
+        {data.modello && m.valori.movimenti && (
+          <CorreggiVoce movimenti={m.valori.movimenti} info={data.modello} />
+        )}
+      </Sezione>
+      <Sezione
+        id="andamento.estratti-tasse"
+        titolo="Da classificare e cose da chiarire"
+        riassunto={
+          data.modello && data.modello.cosa_manca.length > 0
+            ? `${data.modello.cosa_manca.length} cose che mancano`
+            : undefined
+        }
+      >
+        {data.modello && <DaClassificare info={data.modello} />}
+        {data.modello && <CosaManca voci={data.modello.cosa_manca} />}
+        {data.modello && data.modello.spese_premi.length > 0 && (
+          <SpesePremi
+            spese={data.modello.spese_premi}
+            voci={data.modello.voci_tendina ?? []}
+            applicate={data.modello.correzioni_applicate ?? []}
+          />
+        )}
+        {info && (
+          <div className="rounded-lg border bg-card p-4 text-sm">
+            <h2 className="text-base font-semibold mb-2">
+              Cosa resta da chiarire
+            </h2>
+            <ul className="list-disc pl-5 space-y-1">
+              {info.da_chiarire.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+            {!data.modello && info.da_classificare.length > 0 && (
+              <>
+                <div className="mt-3 font-medium">
+                  Uscite che l'agente non sa ancora dove mettere
+                </div>
+                <ul className="mt-1 text-muted-foreground">
+                  {info.da_classificare.map((r, i) => (
+                    <li
+                      key={i}
+                      className="flex justify-between gap-3 tabular-nums border-t py-1"
+                    >
+                      <span>
+                        {r.data} {r.chi}
+                      </span>
+                      <span>{euro(r.importo, 2)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        )}
+      </Sezione>
       <Sezione
         id="andamento.mese-virtuoso"
         titolo="Il mese è stato virtuoso?"
@@ -645,72 +609,6 @@ export const AndamentoPage = ({ dentro = false }: { dentro?: boolean }) => {
       >
         <MeseVirtuoso mese={m.mese} />
       </Sezione>
-      <Sezione
-        id="andamento.da-gennaio"
-        titolo="Da gennaio"
-        riassunto={
-          anno.data?.a.modello
-            ? `utile da gennaio ${euro(anno.data.a.modello.utile)}`
-            : undefined
-        }
-      >
-        <DaGennaio />
-      </Sezione>
-      <Sezione
-        id="andamento.entrate-uscite"
-        titolo="Entrate, uscite e utile dell'agenzia"
-        riassunto={`${nomeMese(m.mese)}: utile ${euro(m.valori.utile)}`}
-      >
-        <p className="text-sm text-muted-foreground -mt-2">
-          Entrate: provvigioni maturate del foglio Saldi, incentivi e contributi
-          della compagnia (partite non assicurative) e altre entrate del conto
-          gestionale {nomi().conto_gest}. Uscite: quelle del {conto.gest()} di{" "}
-          {nomi().banca_a}
-          {info ? ` (estratto aggiornato al ${dataIt(info.periodo.al)})` : ""},
-          le provvigioni lasciate ai broker e le trattenute della compagnia.
-          Utile = entrate meno tutte le uscite, IVA compresa.
-        </p>
-        <p className="text-sm font-medium -mt-2">
-          I prelievi dei soci NON sono dentro le uscite: sono la distribuzione
-          dell'utile e stanno sotto.
-        </p>
-        {data.modello && (
-          <p className="text-sm rounded border border-amber-300 bg-amber-50 px-3 py-2 -mt-1 dark:border-amber-800 dark:bg-amber-950/40">
-            {data.modello.nota}
-          </p>
-        )}
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Riquadro
-            titolo={`Entrate di ${nomeMese(m.mese)}`}
-            valore={euro(m.valori.tot_entrate)}
-            nota={confronto(prec?.valori.tot_entrate, prec?.mese)}
-          />
-          <Riquadro
-            titolo="Uscite dell'agenzia"
-            valore={euro(-m.valori.tot_uscite)}
-            nota={confronto(
-              prec ? -prec.valori.tot_uscite : undefined,
-              prec?.mese,
-            )}
-          />
-          <Riquadro
-            titolo="Utile dell'agenzia"
-            valore={euro(m.valori.utile)}
-            verde={m.valori.utile >= 0}
-            nota={confronto(prec?.valori.utile, prec?.mese)}
-          />
-          <Riquadro
-            titolo="Prelievi dei soci (sotto l'utile)"
-            valore={euro(-prelievi)}
-            nota={confronto(
-              prelieviPrec != null ? -prelieviPrec : undefined,
-              prec?.mese,
-            )}
-          />
-        </div>
-      </Sezione>
-
       <Sezione
         id="andamento.ponte"
         titolo="Dal conto in banca all'utile"
@@ -750,12 +648,6 @@ export const AndamentoPage = ({ dentro = false }: { dentro?: boolean }) => {
         <Pna mese={m.mese} />
       </Sezione>
       <Sezione
-        id="andamento.commercialista"
-        titolo="Riepilogo per il commercialista"
-      >
-        <Commercialista mese={m.mese} />
-      </Sezione>
-      <Sezione
         id="andamento.utile-mesi"
         titolo="Utile per mese"
         riassunto={`ultimi ${ultimi.length} mesi`}
@@ -763,84 +655,14 @@ export const AndamentoPage = ({ dentro = false }: { dentro?: boolean }) => {
         <GraficoUtile mesi={ultimi} />
       </Sezione>
       <Sezione
-        id="andamento.voci"
-        titolo="Voci del mese"
-        riassunto={`${nomeMese(m.mese)}: uscite ${euro(-m.valori.tot_uscite)}`}
-      >
-        <VociMese m={m} />
-        {data.modello && m.valori.movimenti && (
-          <CorreggiVoce movimenti={m.valori.movimenti} info={data.modello} />
-        )}
-      </Sezione>
-      <Sezione
         id="andamento.mese-per-mese"
         titolo="Mese per mese"
         riassunto={`ultimi ${ultimi.length} mesi`}
       >
-        <h2 className="text-base font-semibold -mb-2">Mese per mese</h2>
         <TabellaMesi mesi={ultimi} anno={anno.data?.a} />
       </Sezione>
-      <Sezione
-        id="andamento.estratti-tasse"
-        titolo="Estratti, tasse e cose da chiarire"
-        riassunto={
-          fiscale.data?.proiezione
-            ? `tasse dei soci previste ${euro(fiscale.data.proiezione.tasse_due_soci)}`
-            : undefined
-        }
-      >
-        {data.modello && <DaClassificare info={data.modello} />}
-        <Estratti />
-        {data.modello && <CosaManca voci={data.modello.cosa_manca} />}
-        {data.modello && data.modello.spese_premi.length > 0 && (
-          <SpesePremi
-            spese={data.modello.spese_premi}
-            voci={data.modello.voci_tendina ?? []}
-            applicate={data.modello.correzioni_applicate ?? []}
-          />
-        )}
-        {fiscale.data ? (
-          <FiscaleBlocco f={fiscale.data} mese={m.mese} />
-        ) : (
-          info && <Tasse info={info} />
-        )}
-
-        {info && (
-          <div className="rounded-lg border bg-card p-4 text-sm">
-            <h2 className="text-base font-semibold mb-2">
-              Cosa resta da chiarire
-            </h2>
-            <ul className="list-disc pl-5 space-y-1">
-              {info.da_chiarire.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
-            {!data.modello && info.da_classificare.length > 0 && (
-              <>
-                <div className="mt-3 font-medium">
-                  Uscite che l'agente non sa ancora dove mettere
-                </div>
-                <ul className="mt-1 text-muted-foreground">
-                  {info.da_classificare.map((r, i) => (
-                    <li
-                      key={i}
-                      className="flex justify-between gap-3 tabular-nums border-t py-1"
-                    >
-                      <span>
-                        {r.data} {r.chi}
-                      </span>
-                      <span>{euro(r.importo, 2)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </div>
-        )}
-      </Sezione>
-      <Telefono />
     </div>
   );
 };
 
-export default AndamentoPage;
+export default ControlliMese;

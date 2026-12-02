@@ -10,6 +10,7 @@ import { Link, useParams } from "react-router";
 import { getSupabaseClient } from "../atomic-crm/providers/supabase/supabase";
 import { ErroreCaricamento } from "./ErroreCaricamento";
 import { DecadeH } from "./DecadeH";
+import { isNuova } from "./chiNuove";
 
 type Meta = {
   titolo: string;
@@ -249,6 +250,11 @@ const Scheda = ({ r, campoTitolo }: { r: Riga; campoTitolo: string }) => {
         <div className="min-w-0">
           <div className="font-semibold truncate">{titolo}</div>
           <div className="text-xs text-muted-foreground">
+            {isNuova(r.prima_vista, new Date()) && r.attiva && (
+              <span className="mr-1.5 rounded-full bg-pa-blu px-1.5 py-px font-medium text-white">
+                nuova questa settimana
+              </span>
+            )}
             {r.gruppo}
             {!r.attiva && " · non piu' in BO"}
           </div>

@@ -177,7 +177,7 @@ export const FiscaleBlocco = ({ f, mese }: { f: Fiscale; mese: string }) => {
           Quanto diventa utile, e le tasse
         </h2>
         <p className="text-sm text-muted-foreground mb-2">
-          È una stima. La cifra vera la dà Mauro con la dichiarazione.
+          È una stima. La cifra vera la dà lo studio con la dichiarazione.
         </p>
         <div className="overflow-x-auto">
           <table className="w-full text-sm tabular-nums">
@@ -247,7 +247,7 @@ export const FiscaleBlocco = ({ f, mese }: { f: Fiscale; mese: string }) => {
       </div>
       {/* 18/11/2026: the simulator moved to its own page next to Per lo studio (partner) */}
       <p className="text-sm text-muted-foreground">
-        Per provare altri numeri: Contabilità, Simula tasse.
+        Per provare altri numeri: Tasse, Simula tasse.
       </p>
     </div>
   );
@@ -312,8 +312,16 @@ export const AvvisoUtile = ({ f }: { f: Fiscale }) => {
   );
 };
 
-export const FiscaleSezione = ({ mese }: { mese: string }) => {
+/** Tasse > Utile fiscale, "Il calcolo per esteso" (30/11/2026, step 7): the target box and the full calculation, for the
+ * last month with data (they used to sit in the old Andamento page). */
+export const FiscaleSezione = ({ mese }: { mese?: string }) => {
   const q = useBloccoFiscale();
   if (!q.data) return null;
-  return <FiscaleBlocco f={q.data} mese={mese} />;
+  const mesi = Object.keys(q.data.per_mese ?? {}).sort();
+  return (
+    <div className="flex flex-col gap-3">
+      <AvvisoUtile f={q.data} />
+      <FiscaleBlocco f={q.data} mese={mese ?? mesi[mesi.length - 1] ?? ""} />
+    </div>
+  );
 };

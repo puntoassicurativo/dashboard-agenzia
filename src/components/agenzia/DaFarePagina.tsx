@@ -17,11 +17,13 @@ import { ErroreCaricamento } from "./ErroreCaricamento";
 
 import { DecadiSubagenti, Scadenze } from "./AmministrazionePagine";
 import { ChiediCondizioni } from "./ChiediCondizioni";
+import { inizioNuove, riassuntoLista } from "./chiNuove";
 import { DaFare } from "./DaFare";
 import { useRighe } from "./datiLati";
 import { Pagina } from "./Lato";
 import { Sezione } from "./Sezione";
 import { SEZIONI, SezionePage, useInfo } from "./Sezioni";
+import { Telefono } from "./Telefono";
 
 /** Lists used in the last two weeks (A, G) and the new ones still on trial (I, L): register P3.1. */
 export const LISTE_IN_USO = ["A", "G", "I", "L"];
@@ -34,25 +36,41 @@ export const LISTE_SOCI = ["F", "H"];
 export const altreListe = (socio: boolean): string[] =>
   socio ? ALTRE_LISTE : ALTRE_LISTE.filter((k) => !LISTE_SOCI.includes(k));
 
-/** Active rows not yet marked Fatto, per list (a count only, nothing downloaded). */
+interface ContiLista {
+  daFare: number;
+  /** still to do and first seen by the agent this week (plan step 8) */
+  nuove: number;
+}
+
+/** Active rows not yet marked Fatto, per list, and how many of them are new this week (counts only, nothing downloaded). */
 const useDaFare = (liste: string[]) =>
   useQuery({
     queryKey: ["sezione_righe", "da_fare", liste.join(",")],
     queryFn: async () => {
       const sb = getSupabaseClient();
+      const dal = inizioNuove(new Date());
+      const conta = async (k: string, soloNuove: boolean) => {
+        let q = sb
+          .from("sezione_righe")
+          .select("chiave", { count: "exact", head: true })
+          .eq("sezione", k)
+          .eq("attiva", true)
+          .eq("fatto", false);
+        if (soloNuove) q = q.gte("prima_vista", dal);
+        const { count, error } = await q;
+        if (error) throw error;
+        return count ?? 0;
+      };
       const conti = await Promise.all(
         liste.map(async (k) => {
-          const { count, error } = await sb
-            .from("sezione_righe")
-            .select("chiave", { count: "exact", head: true })
-            .eq("sezione", k)
-            .eq("attiva", true)
-            .eq("fatto", false);
-          if (error) throw error;
-          return [k, count ?? 0] as const;
+          const [daFare, nuove] = await Promise.all([
+            conta(k, false),
+            conta(k, true),
+          ]);
+          return [k, { daFare, nuove }] as const;
         }),
       );
-      return Object.fromEntries(conti) as Record<string, number>;
+      return Object.fromEntries(conti) as Record<string, ContiLista>;
     },
     staleTime: 60 * 1000,
   });
@@ -61,6 +79,7 @@ interface DatiScadenza {
   scadenza: string;
   cosa: string;
   stato: string;
+  chi?: string;
 }
 
 const Blocco = ({
@@ -107,10 +126,13 @@ export const DaFarePagina = () => {
     .map((r) => r.dati);
   const aperte = scadenze.filter((s) => !/fatto/.test(s.stato)).length;
   const riassunto = (k: string): string | undefined => {
-    const tot = info.data?.[k]?.riepilogo?.totale;
+    const riep = info.data?.[k]?.riepilogo;
+    const tot = riep?.totale;
     if (k === "F" || tot == null) return undefined;
-    const resta = daFare.data?.[k];
-    return resta == null ? `${tot} righe` : `${resta} da fare su ${tot}`;
+    const conti = daFare.data?.[k];
+    const base =
+      conti == null ? `${tot} righe` : `${conti.daFare} da fare su ${tot}`;
+    return riassuntoLista(base, conti?.nuove, riep?.chi);
   };
   const altraAperta = altre.includes(lista);
   useEffect(() => {
@@ -200,6 +222,7 @@ export const DaFarePagina = () => {
           ))}
         </div>
       </details>
+      <Telefono />
     </Pagina>
   );
 };

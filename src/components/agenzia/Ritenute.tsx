@@ -19,7 +19,13 @@ interface MeseRitenute {
     ritenuta: number;
   }[];
   somma_posta: number;
-  studio: { data: string; importo: number; rettifica: boolean } | null;
+  studio: {
+    data: string;
+    importo: number;
+    rettifica: boolean;
+    /** 03/12/2026: "F24 dell'Agenzia delle Entrate, codice 1040" when the real payment is known */
+    fonte?: string;
+  } | null;
   differenza: number | null;
 }
 
@@ -60,13 +66,18 @@ export const Ritenute = () => {
                 </Spiegato>
                 {m.studio ? (
                   <>
-                    , studio{" "}
+                    , {m.studio.fonte ? "versato" : "studio"}{" "}
                     <Spiegato
                       spiega={spiegaCifra(
-                        "Addebito dello studio",
+                        m.studio.fonte
+                          ? "Ritenute versate (1040)"
+                          : "Addebito dello studio",
                         m.studio.importo,
-                        `Ritenute che lo studio addebita il ${dataIt(m.studio.data)}.`,
-                        'mail dello studio "Addebito ritenute d\'acconto"',
+                        m.studio.fonte
+                          ? `Ritenute d'acconto versate con l'F24 del ${dataIt(m.studio.data)} (codice 1040).`
+                          : `Ritenute che lo studio addebita il ${dataIt(m.studio.data)}.`,
+                        m.studio.fonte ??
+                          'mail dello studio "Addebito ritenute d\'acconto"',
                       )}
                     >
                       {euro(m.studio.importo)}

@@ -11,6 +11,7 @@ import { useSearchParams } from "react-router";
 
 import { getSupabaseClient } from "../atomic-crm/providers/supabase/supabase";
 import { fiscaleAggiornato } from "./calcoloCostiPrevisti";
+import { meseDiPartenza } from "./MeseCruscotto";
 import { useBlocchi } from "./datiLati";
 import { useBloccoFiscale } from "./Fiscale";
 import type { MeseRiepilogo } from "./MeseCruscotto";
@@ -175,8 +176,8 @@ const calcola = (
 ) => {
   const v = data.valori;
   const mesiAnno = v.mesi?.length ? v.mesi : [meseDaRiga(data)];
-  const m =
-    mesiAnno.find((x) => x.mese === scelto) ?? mesiAnno[mesiAnno.length - 1];
+  // general plan of 03/12/2026: in the first days of a month the details open on the month just closed
+  const m = mesiAnno.find((x) => x.mese === scelto) ?? meseDiPartenza(mesiAnno);
   const anno = data.data_dati.slice(0, 4);
   const annoN = parseInt(anno, 10);
   // small charts: only real monthly series (provvigioni and incassi from the cruscotto row, saldo and utile fiscale

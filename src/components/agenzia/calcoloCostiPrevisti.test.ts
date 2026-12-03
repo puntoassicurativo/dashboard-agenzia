@@ -173,8 +173,8 @@ describe("form checks", () => {
 describe("Cruscotto moved at once by the expected costs (proposal 7)", () => {
   const FISCALE = {
     proiezione: { utile_fiscale: 250000 },
-    obiettivo: 175000,
-    soglia: 175000,
+    obiettivo: 160000,
+    soglia: 160000,
     costi_previsti: {
       totale: 99999,
       voci: [{ ...GIRO[0], fonte: "estratti conto" }],
@@ -188,10 +188,10 @@ describe("Cruscotto moved at once by the expected costs (proposal 7)", () => {
     // a: 40000 - 12000 paid in the bank = 28000; b: 25000 - 5000 by hand = 20000
     expect(f.costi_previsti?.totale).toBe(48000);
     expect(f.utile_fiscale_con_previsti).toBe(202000);
-    expect(f.sopra_obiettivo).toBe(27000);
+    expect(f.sopra_obiettivo).toBe(42000);
     expect(f.costi_previsti?.voci.map((v) => v.fonte)).toEqual([
       "estratti conto",
-      "costo previsto scritto dai soci nella pagina Tasse",
+      "costo previsto scritto dai soci nella pagina Soldi",
     ]);
   });
 

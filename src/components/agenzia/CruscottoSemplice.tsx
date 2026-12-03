@@ -14,7 +14,6 @@
  * The month picked stays in the address and follows into the detail pages.
  */
 import type { ReactNode } from "react";
-import { useSearchParams } from "react-router";
 
 import { BarreMesi, LegendaBarre, type PuntoMese } from "./BarreMesi";
 import {
@@ -24,6 +23,8 @@ import {
   useDatiCruscotto,
 } from "./Cruscotto";
 import { DaDecidere } from "./DaDecidere";
+import { StrisciaSoldi } from "./StrisciaSoldi";
+import { useSoldi } from "./useSoldi";
 import { Scheda } from "./SchedaCruscotto";
 import { SchedaRinnovi } from "./SchedaRinnovi";
 import { useBlocchi } from "./datiLati";
@@ -32,10 +33,8 @@ import { type MeseRiepilogo, meseSolo, ScegliMese } from "./MeseCruscotto";
 import { euro, euroSegno } from "./Riquadro";
 import { type Spiegazione, Spiegato } from "./Spiega";
 import {
-  type PartiMix,
   quota,
   quotaTesto,
-  spiegaAvanzo,
   spiegaCrescita,
   spiegaDeltaAnnoPrima,
   spiegaDeltaMese,
@@ -45,12 +44,9 @@ import {
   spiegaIncassi,
   spiegaIncassiMeseTot,
   spiegaMix,
-  spiegaObiettivo,
   spiegaPolizze,
   spiegaProvv,
   spiegaProvvYtd,
-  spiegaUtileFiscale,
-  periodoMese,
   dataBreve,
 } from "./spiegaCruscotto";
 import {
@@ -125,8 +121,12 @@ const Differenza = ({
           : "bg-pa-rosso-chiaro text-pa-rosso"
       }`}
     >
-      {su ? "▲" : "▼"} <Forse spiega={spiega}>{euroSegno(diff)}</Forse>
-      {pct != null ? ` (${pctTesto(pct)})` : ""}
+      {su ? "▲" : "▼"}{" "}
+      {/* check of 03/12/2026: the percentage inside the same explanation (it had none) */}
+      <Forse spiega={spiega}>
+        {euroSegno(diff)}
+        {pct != null ? ` (${pctTesto(pct)})` : ""}
+      </Forse>
       <span className="hidden sm:inline"> {testo}</span>
     </span>
   );
@@ -416,139 +416,6 @@ const vendite = (
   return out;
 };
 
-// ------------------------------------------------------------------ profit against the target
-
-const BarraObiettivo = ({
-  previsto,
-  obiettivo,
-  conPrevisti,
-}: {
-  previsto: number;
-  obiettivo: number;
-  conPrevisti: number | null;
-}) => {
-  const fondo = Math.max(previsto, obiettivo, conPrevisti ?? 0) * 1.08 || 1;
-  const pos = (v: number) =>
-    `${Math.max(0, Math.min(100, (v / fondo) * 100))}%`;
-  return (
-    <div
-      className="relative mb-5 mt-3 hidden h-3 rounded-full bg-pa-blu-chiaro sm:block"
-      role="img"
-      aria-label={`previsti ${euro(previsto)}, obiettivo ${euro(obiettivo)}${conPrevisti != null ? `, coi costi previsti ${euro(conPrevisti)}` : ""}`}
-    >
-      <div
-        className="absolute inset-y-0 left-0 rounded-full bg-pa-blu"
-        style={{ width: pos(previsto) }}
-      />
-      <div
-        className="absolute -inset-y-1.5 w-0.5 bg-foreground"
-        style={{ left: pos(obiettivo) }}
-      >
-        <span className="absolute left-1/2 top-5 -translate-x-1/2 whitespace-nowrap text-[11px] text-muted-foreground">
-          obiettivo {euro(obiettivo)}
-        </span>
-      </div>
-      {conPrevisti != null && (
-        <div
-          className="absolute -inset-y-1 w-0.5 bg-pa-verde"
-          style={{ left: pos(conPrevisti) }}
-          title={`coi costi previsti ${euro(conPrevisti)}`}
-        />
-      )}
-    </div>
-  );
-};
-
-// ------------------------------------------------------------------ mix of the portfolio
-
-const COLORI_MIX = { auto: "#1f3864", re: "#4f8fd6", vita: "#a7c6ec" };
-const TESTO_MIX = { auto: "#ffffff", re: "#ffffff", vita: "#1f3864" };
-const NOMI_MIX = { auto: "Auto", re: "RE", vita: "Vita" };
-
-const BarraMix = ({ anno, parti }: { anno: number; parti: PartiMix }) => {
-  const tot = parti.auto + parti.re + parti.vita;
-  return (
-    <div className="grid grid-cols-[2.75rem_1fr] items-center gap-2">
-      <span className="text-sm font-semibold text-muted-foreground">
-        {anno}
-      </span>
-      <div className="flex h-6 gap-0.5 overflow-hidden rounded-md">
-        {(["auto", "re", "vita"] as const).map((k) => {
-          const q = quota(parti[k], tot) ?? 0;
-          return (
-            <div
-              key={k}
-              className="flex items-center overflow-hidden whitespace-nowrap pl-1.5 text-xs font-semibold"
-              style={{
-                width: `${q}%`,
-                minWidth: q > 0 ? "2.25rem" : 0,
-                background: COLORI_MIX[k],
-                color: TESTO_MIX[k],
-              }}
-            >
-              {q >= 14 ? `${NOMI_MIX[k]} ` : ""}
-              {quotaTesto(q)}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
-
-const Mix = ({
-  p,
-  periodo,
-  info,
-  vitaMesi,
-}: {
-  p: DatiCruscotto;
-  periodo: Periodo;
-  info: VitaInfo | null | undefined;
-  vitaMesi: Record<string, VitaMese>;
-}) => {
-  const { m, v, annoN } = p;
-  let a: PartiMix, b: PartiMix, testoPeriodo: string, fonte: string;
-  if (periodo === "anno") {
-    if (!info) return null;
-    a = { auto: v.incassi.auto, re: v.incassi.re, vita: info.ytd.totale };
-    b = {
-      auto: v.incassi.auto_ap,
-      re: v.incassi.re_ap,
-      vita: info.ytd_ap.totale,
-    };
-    testoPeriodo = `da gennaio al ${dataBreve(p.data.data_dati)}`;
-    fonte = "NA302 per i mesi chiusi e NA013 dopo, come il riquadro Incassi";
-  } else {
-    const vm = vitaMesi[m.mese];
-    if (!vm) return null;
-    a = { auto: m.incassi_auto, re: m.incassi_re, vita: vm.ac.totale };
-    b = { auto: m.incassi_auto_ap, re: m.incassi_re_ap, vita: vm.ap.totale };
-    testoPeriodo = periodoMese(m);
-    fonte = "NA013";
-  }
-  const spiega = spiegaMix(testoPeriodo, a, b, annoN, fonte);
-  const ta = a.auto + a.re + a.vita;
-  const tb = b.auto + b.re + b.vita;
-  return (
-    <Fascia titolo="Mix del portafoglio" sotto={testoPeriodo}>
-      <div className="flex flex-col gap-2 rounded-2xl border bg-card p-3 shadow-sm sm:p-4">
-        <BarraMix anno={annoN} parti={a} />
-        <BarraMix anno={annoN - 1} parti={b} />
-        <p className="text-xs text-muted-foreground sm:text-sm">
-          Quota sugli incassi:{" "}
-          <Spiegato spiega={spiega}>
-            auto {quotaTesto(quota(a.auto, ta))} (nel {annoN - 1}{" "}
-            {quotaTesto(quota(b.auto, tb))})
-          </Spiegato>
-          , RE {quotaTesto(quota(a.re, ta))}, Vita e protezione{" "}
-          {quotaTesto(quota(a.vita, ta))}. Obiettivo: far scendere l'auto.
-        </p>
-      </div>
-    </Fascia>
-  );
-};
-
 // ------------------------------------------------------------------ the page
 
 const SceltaPeriodo = ({
@@ -628,192 +495,224 @@ export const Testata = ({
   </div>
 );
 
-const Pagina = ({
+/** The explanation of a tile with the note on how it counts (the label moved here from the tile, 03/12/2026). */
+const conNota = (s: Spiegazione, nota: string): Spiegazione => ({
+  ...s,
+  cosa: (
+    <>
+      {s.cosa} {nota}
+    </>
+  ),
+});
+
+const NOTA_BARRE =
+  "Le barrette degli incassi vengono dal giornale di cassa mese per mese (NA013); il totale da gennaio usa NA302 per i mesi chiusi, come la mail della compagnia: per questo la somma delle barrette non è identica al numero.";
+
+/** Portfolio grown (car + RE): the two deltas from January together (general plan of 03/12/2026). */
+const portafoglio = (p: DatiCruscotto): Vendita => {
+  const { v, annoN, mesiAnno: mesi } = p;
+  const a = v.delta_auto;
+  const r = v.delta_re;
+  const ac = tondo(a.ytd.delta + r.ytd.delta);
+  const ap = tondo(a.ytd_ap.delta + r.ytd_ap.delta);
+  return {
+    chiave: "portafoglio",
+    voce: "delta",
+    titolo: "Portafoglio cresciuto (auto + RE)",
+    etichetta: "",
+    spiegaEtichetta: PORTAFOGLIO,
+    ac,
+    ap,
+    valore: euroSegno(ac),
+    spiega: {
+      titolo: "Portafoglio cresciuto da gennaio, auto e RE",
+      cosa: `${PORTAFOGLIO} Somma del delta auto e del delta RE da gennaio; ogni delta si apre nel dettaglio.`,
+      calcolo: [
+        { voce: "Delta auto da gennaio", valore: a.ytd.delta },
+        { voce: "Delta RE da gennaio", valore: r.ytd.delta, segno: "+" },
+        { voce: "Portafoglio cresciuto", valore: ac, segno: "=" },
+      ],
+      fonte: "BusinessObjects NA108 (nuova produzione e annullamenti)",
+    },
+    spiegaDiff: {
+      titolo: `Portafoglio cresciuto: differenza sul ${annoN - 1}`,
+      cosa: `Quanto è cresciuto da gennaio contro lo stesso periodo del ${annoN - 1}.`,
+      calcolo: [
+        { voce: `Da gennaio ${annoN}`, valore: ac },
+        { voce: `Stesso periodo ${annoN - 1}`, valore: ap, segno: "-" },
+        { voce: "Differenza", valore: tondo(ac - ap), segno: "=" },
+      ],
+      fonte: "BusinessObjects NA108",
+    },
+    righe: (
+      <span>
+        auto{" "}
+        <Spiegato
+          spiega={spiegaDeltaYtd(
+            "Delta auto",
+            a,
+            mesi,
+            "delta_auto",
+            p.data.data_dati,
+            p.deltaLetto,
+          )}
+        >
+          {euroSegno(a.ytd.delta)}
+        </Spiegato>
+        , RE{" "}
+        <Spiegato
+          spiega={spiegaDeltaYtd(
+            "Delta RE",
+            r,
+            mesi,
+            "delta_re",
+            p.data.data_dati,
+            p.deltaLetto,
+          )}
+        >
+          {euroSegno(r.ytd.delta)}
+        </Spiegato>
+      </span>
+    ),
+    punti: puntiMesi(
+      mesi,
+      (x) => x.delta_auto.delta + x.delta_re.delta,
+      (x) => x.delta_auto_ap.delta + x.delta_re_ap.delta,
+    ),
+  };
+};
+
+const SchedaVendita = ({
+  x,
   p,
   ricerca,
-  periodo,
+  grande,
 }: {
+  x: Vendita;
   p: DatiCruscotto;
   ricerca: string;
-  periodo: Periodo;
+  grande?: boolean;
 }) => {
+  const { diff, pct } = variazione(x.ac, x.ap);
+  return (
+    <Scheda
+      voce={x.voce}
+      ricerca={ricerca}
+      titolo={x.titolo.replace(" da gennaio", "")}
+      valore={x.valore}
+      spiega={
+        x.spiegaEtichetta ? conNota(x.spiega, x.spiegaEtichetta) : x.spiega
+      }
+      grande={grande}
+      allarme={inAllarme(pct)}
+      differenza={
+        <Differenza
+          diff={diff}
+          pct={pct}
+          testo={`sul ${p.annoN - 1}`}
+          spiega={x.spiegaDiff}
+        />
+      }
+      righe={x.righe}
+      sotto={<BarreMesi punti={x.punti} anno={p.annoN} etichetta={x.titolo} />}
+    />
+  );
+};
+
+/** Weight of the car line on the takings, from January, against last year (goal: bring it down). */
+const PesoAuto = ({
+  p,
+  info,
+}: {
+  p: DatiCruscotto;
+  info: VitaInfo | null | undefined;
+}) => {
+  if (!info) return null;
+  const { v, annoN } = p;
+  const a = { auto: v.incassi.auto, re: v.incassi.re, vita: info.ytd.totale };
+  const b = {
+    auto: v.incassi.auto_ap,
+    re: v.incassi.re_ap,
+    vita: info.ytd_ap.totale,
+  };
+  const qa = quota(a.auto, a.auto + a.re + a.vita);
+  const qb = quota(b.auto, b.auto + b.re + b.vita);
+  const spiega = spiegaMix(
+    `da gennaio al ${dataBreve(p.data.data_dati)}`,
+    a,
+    b,
+    annoN,
+    "NA302 per i mesi chiusi e NA013 dopo, come il riquadro Incassi",
+  );
+  return (
+    <Scheda
+      ricerca=""
+      titolo="Peso dell'auto sugli incassi"
+      valore={quotaTesto(qa)}
+      spiega={spiega}
+      righe={
+        <span>
+          nel {annoN - 1} <Spiegato spiega={spiega}>{quotaTesto(qb)}</Spiegato>,
+          obiettivo farlo scendere
+        </span>
+      }
+    />
+  );
+};
+
+const Pagina = ({ p, ricerca }: { p: DatiCruscotto; ricerca: string }) => {
   const vita = useBlocchi<VitaMese, VitaInfo>("vita");
+  const soldi = useSoldi();
   const info = vita.data?.info;
   const vitaMesi = vita.data?.mesi ?? {};
-  const lista = vendite(p, periodo, info, vitaMesi);
-  const av = p.v.avanzo;
-  const o = p.obiettivo;
-  const f = p.fiscaleSpiega;
-  const perVendite =
-    periodo === "anno"
-      ? `dal 1/1 al ${dataIt(p.data.data_dati)}, contro lo stesso periodo del ${p.annoN - 1}`
-      : `${periodoMese(p.m)}, contro lo stesso periodo del ${p.annoN - 1}`;
+  const lista = vendite(p, "anno", info, vitaMesi);
+  const per = (k: string) => lista.find((x) => x.chiave === k);
+  const provv = per("provv");
+  const inc = per("inc");
+  const incassi = inc && {
+    ...inc,
+    spiegaEtichetta: `${PER_CASSA} ${NOTA_BARRE}`,
+  };
   return (
     <>
-      <DaDecidere />
       <Fascia
-        titolo="Come vendiamo"
-        sotto={perVendite}
+        titolo="Come va l'agenzia"
+        sotto={`da gennaio al ${dataIt(p.data.data_dati)}, contro lo stesso periodo del ${p.annoN - 1}`}
         destra={<LegendaBarre anno={p.annoN} />}
       >
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
-          {lista.map((x) => {
-            const { diff, pct } = variazione(x.ac, x.ap);
-            return (
-              <Scheda
-                key={x.chiave}
-                voce={x.voce}
-                ricerca={ricerca}
-                titolo={x.titolo}
-                valore={x.valore}
-                spiega={x.spiega}
-                etichetta={x.etichetta}
-                spiegaEtichetta={x.spiegaEtichetta}
-                allarme={inAllarme(pct)}
-                differenza={
-                  <Differenza
-                    diff={diff}
-                    pct={pct}
-                    testo={`sul ${p.annoN - 1}`}
-                    spiega={x.spiegaDiff}
-                  />
-                }
-                righe={x.righe}
-                sotto={
-                  <BarreMesi
-                    punti={x.punti}
-                    anno={p.annoN}
-                    etichetta={x.titolo}
-                    evidenzia={periodo === "mese" ? p.m.mese : undefined}
-                  />
-                }
-              />
-            );
-          })}
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-4">
+          {provv && <SchedaVendita x={provv} p={p} ricerca={ricerca} grande />}
+          {incassi && (
+            <SchedaVendita x={incassi} p={p} ricerca={ricerca} grande />
+          )}
+          <SchedaVendita x={portafoglio(p)} p={p} ricerca={ricerca} grande />
           <SchedaRinnovi
-            periodo={periodo}
+            periodo="anno"
             meseScelto={p.m.mese}
             ricerca={ricerca}
           />
         </div>
-        {periodo === "anno" && (
-          <p className="hidden text-xs text-muted-foreground sm:block">
-            Le barrette degli incassi vengono dal giornale di cassa mese per
-            mese (NA013); il totale da gennaio usa NA302 per i mesi chiusi, come
-            la mail della compagnia: per questo la somma delle barrette non è
-            identica al numero.
-          </p>
-        )}
-      </Fascia>
-      <Fascia titolo="Soldi e risultato">
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
-          <Scheda
-            voce="avanzo"
-            ricerca={ricerca}
-            titolo="Saldo del conto premi"
-            valore={euro(av.valore)}
-            spiega={spiegaAvanzo(av, p.saldiMese, p.movimentiAvanzo)}
-            etichetta="oggi"
-            spiegaEtichetta="Ultima riga del foglio Saldi, non dipende dal periodo scelto."
-            allarme={av.valore < 0}
-            valoreRosso={av.valore < 0}
-            righe={
-              av.prec_valore != null && (
-                <span>
-                  il {dataIt(av.prec_data)} era{" "}
-                  <Spiegato
-                    spiega={{
-                      ...spiegaAvanzo(av, p.saldiMese, p.movimentiAvanzo),
-                      titolo: `Saldo del conto premi il ${dataIt(av.prec_data)}`,
-                    }}
-                  >
-                    {euro(av.prec_valore)}
-                  </Spiegato>
-                </span>
-              )
-            }
-          />
-          {o && f && (
-            <Scheda
-              voce="utile-fiscale"
-              ricerca={ricerca}
-              titolo="Utile fiscale previsto a dicembre"
-              // 30/11/2026 (partner and owner): the big number is the profit WITH the expected costs (one invoice,
-              // cars), the one the taxes are computed on; the plain projection goes under it
-              valore={euro(o.conPrevisti ?? o.previsto)}
-              spiega={
-                o.conPrevisti != null && p.conPrevisti
-                  ? p.conPrevisti
-                  : spiegaUtileFiscale(f)
-              }
-              etichetta="misto"
-              spiegaEtichetta="Entrate per competenza (provvigioni maturate), costi per cassa (pagamenti dalla banca). Previsione a dicembre con i costi che i soci prevedono di pagare entro l'anno, non dipende dal periodo scelto."
-              righe={
-                o.conPrevisti != null ? (
-                  <>
-                    {o.sopra != null && (
-                      <span>
-                        <Forse spiega={p.conPrevisti}>
-                          {o.sopra >= 0
-                            ? `${euro(o.sopra)} sopra`
-                            : `mancano ancora ${euro(-o.sopra)} di costi per`}
-                        </Forse>{" "}
-                        l'obiettivo di {euro(o.obiettivo)}
-                      </span>
-                    )}
-                    <span>
-                      senza i costi previsti{" "}
-                      <Spiegato spiega={spiegaUtileFiscale(f)}>
-                        {euro(o.previsto)}
-                      </Spiegato>
-                    </span>
-                  </>
-                ) : (
-                  <span>
-                    {o.mancanti > 0 ? (
-                      <>
-                        mancano{" "}
-                        <Spiegato spiega={spiegaObiettivo(f)}>
-                          {euro(o.mancanti)}
-                        </Spiegato>{" "}
-                        di costi per l'obiettivo di {euro(o.obiettivo)}
-                      </>
-                    ) : (
-                      <>obiettivo di {euro(o.obiettivo)} raggiunto</>
-                    )}
-                  </span>
-                )
-              }
-              sotto={
-                <BarraObiettivo
-                  previsto={o.previsto}
-                  obiettivo={o.obiettivo}
-                  conPrevisti={o.conPrevisti}
-                />
-              }
-            />
-          )}
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
+          {(["vita", "prot"] as const).map((k) => {
+            const x = per(k);
+            return x ? (
+              <SchedaVendita key={k} x={x} p={p} ricerca={ricerca} />
+            ) : null;
+          })}
+          <PesoAuto p={p} info={info} />
         </div>
       </Fascia>
-      <Mix p={p} periodo={periodo} info={info} vitaMesi={vitaMesi} />
+      {soldi.dati && <StrisciaSoldi d={soldi.dati} conLink />}
+      {soldi.error && (
+        <ErroreCaricamento cosa="i soldi dell'anno" errore={soldi.error} />
+      )}
+      <DaDecidere />
     </>
   );
 };
 
 export const Cruscotto = () => {
   const { q, dati, scegli, ricerca } = useDatiCruscotto();
-  const [parametri, setParametri] = useSearchParams();
-  // a month in the address (back from a detail page) means the month view; otherwise from January
-  const periodo: Periodo =
-    parametri.get("periodo") === "mese" ||
-    (parametri.get("periodo") == null && parametri.get("mese") != null)
-      ? "mese"
-      : "anno";
-  const scegliPeriodo = (nuovo: Periodo) => {
-    const x = new URLSearchParams(parametri);
-    x.set("periodo", nuovo);
-    setParametri(x, { replace: true });
-  };
   if (q.isPending)
     return <div className="p-4 text-muted-foreground">Carico i dati...</div>;
   if (q.error) return <ErroreCaricamento errore={q.error} />;
@@ -825,21 +724,16 @@ export const Cruscotto = () => {
     );
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pb-28 pt-4 md:px-0 md:pb-8 md:pt-0">
-      <Testata
-        p={dati}
-        scegli={scegli}
-        periodo={periodo}
-        onPeriodo={scegliPeriodo}
-      />
+      <Testata p={dati} scegli={scegli} periodo="anno" />
       {dati.data.avvisi && dati.data.avvisi.length > 0 && (
         <div className="rounded-lg border border-amber-500 bg-amber-50 p-3 text-sm dark:bg-amber-950">
           ⚠ {dati.data.avvisi.join(" · ")}
         </div>
       )}
-      <Pagina p={dati} ricerca={ricerca} periodo={periodo} />
+      <Pagina p={dati} ricerca={ricerca} />
       <p className="text-xs text-muted-foreground">
         Passa sopra (o tocca) un numero per vedere il calcolo; tocca il riquadro
-        per aprire il dettaglio.
+        per aprire il dettaglio, anche mese per mese.
       </p>
     </div>
   );

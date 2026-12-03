@@ -94,6 +94,55 @@ export function roundLikeAgent(v: number): number {
   return Number((Number(cut) + (v < 0 ? -0.01 : 0.01)).toFixed(2));
 }
 
+/**
+ * The rates of the one tax formula (general plan of 03/12/2026): the morning run writes them in the "fiscale" row
+ * ("parametri_tasse", fiscale.parametri in Python), so the site never keeps its own. Without them (older rows) the
+ * formula is the one of before: INPS 24,48% on the whole share, IRAP on the taxable profit.
+ * irpef / inps: [upper limit or null for "no limit", rate]; above the last INPS limit nothing is due (ceiling).
+ */
+export interface ParametriTasse {
+  nuove: boolean;
+  quota_socio: number;
+  aliq_irap: number;
+  aliq_addizionali: number;
+  irpef: [number | null, number][];
+  inps: [number | null, number][];
+  inps_anno?: number;
+  inps_fonte?: string;
+  irap_nota?: string | null;
+  /** IRPEF surtaxes by bracket (regional plus municipal, check of 03/12/2026); without them the flat aliq_addizionali */
+  addizionali?: [number | null, number][];
+  addizionali_fonte?: string;
+}
+
+export const PARAMETRI_VECCHI: ParametriTasse = {
+  nuove: false,
+  quota_socio: 0.5,
+  aliq_irap: IRAP_RATE,
+  aliq_addizionali: LOCAL_SURTAX_RATE,
+  irpef: [
+    [28000, 0.23],
+    [50000, 0.33],
+    [null, 0.43],
+  ],
+  inps: [[null, INPS_RATE]],
+};
+
+const scaglioni = (base: number, righe: [number | null, number][]): number => {
+  let total = 0;
+  let previous = 0;
+  for (const [limite, aliq] of righe) {
+    const top = limite ?? Infinity;
+    if (base > previous) total += (Math.min(base, top) - previous) * aliq;
+    previous = top;
+  }
+  return total;
+};
+
+/** INPS of one partner on his share (same as fiscale.inps_socio). */
+export const inpsSocio = (share: number, p: ParametriTasse): number =>
+  scaglioni(Math.max(share, 0), p.inps);
+
 export interface AgentTaxes {
   /** half of the profit, and the partner's INPS, IRPEF and surtaxes on it */
   share: number;
@@ -111,18 +160,26 @@ export interface AgentTaxes {
  * The taxes of the agent's "tasse" row on a taxable profit, to the cent (fiscale.tasse + tasse_da_parte.righe_tasse):
  * 50/50 split, same rates as splitTaxes; the second partner is "both partners" minus the first.
  */
-export function taxesLikeAgent(taxableProfit: number): AgentTaxes {
-  const share = taxableProfit * 0.5;
-  const inps = Math.max(share, 0) * INPS_RATE;
+export function taxesLikeAgent(
+  taxableProfit: number,
+  p: ParametriTasse = PARAMETRI_VECCHI,
+  irapInPiu = 0,
+): AgentTaxes {
+  const share = taxableProfit * p.quota_socio;
+  const inps = inpsSocio(share, p);
   const base = Math.max(share - inps, 0);
-  const tax = irpef(base);
-  const surtax = base * LOCAL_SURTAX_RATE;
+  const tax = scaglioni(base, p.irpef);
+  const surtax = p.addizionali
+    ? scaglioni(base, p.addizionali)
+    : base * p.aliq_addizionali;
   const partner = inps + tax + surtax;
   const firstPartner = roundLikeAgent(partner);
   const secondPartner = roundLikeAgent(
     roundLikeAgent(2 * partner) - firstPartner,
   );
-  const irap = roundLikeAgent(Math.max(taxableProfit, 0) * IRAP_RATE);
+  // IRAP on the value of production: the taxable profit plus the costs IRAP does not deduct (only with the new rates)
+  const baseIrap = taxableProfit + (p.nuove ? irapInPiu : 0);
+  const irap = roundLikeAgent(Math.max(baseIrap, 0) * p.aliq_irap);
   return {
     share: roundLikeAgent(share),
     inps: roundLikeAgent(inps),
@@ -150,8 +207,9 @@ export function parseAmount(text: string): number | null {
 
 /**
  * Flat-rate regime ("forfettario") of someone the SNC pays with an invoice (partner, 18/11/2026).
- * The partner's rule: taxable base = coefficient (78%, to be checked) of the invoice, substitute tax 5% and INPS
- * about 25%, both on that base. The studio is asked whether the contributions should come off the base first.
+ * Income = coefficient (78% for insurance intermediaries, ATECO 66.22) of the invoice; INPS about 25% on that income;
+ * the substitute tax (5% the first five years, then 15%) on the income MINUS the contributions (art. 1 c. 64 L.
+ * 190/2014, accounting check of 03/12/2026: before, the tax was on the whole income).
  */
 export const FLAT_COEFFICIENT = 78;
 export const FLAT_TAX_RATE = 5;
@@ -171,8 +229,8 @@ export function flatRateTaxes(
   inpsPercent: number = FLAT_INPS_RATE,
 ): FlatRateTaxes {
   const base = Math.max(invoice, 0) * (coefficientPercent / 100);
-  const tax = base * (taxPercent / 100);
   const inps = base * (inpsPercent / 100);
+  const tax = Math.max(base - inps, 0) * (taxPercent / 100);
   return {
     base: round2(base),
     tax: round2(tax),

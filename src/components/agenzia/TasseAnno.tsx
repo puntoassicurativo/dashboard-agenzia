@@ -33,6 +33,10 @@ interface RigheTasse {
   ritenute: number;
   inps_pagati: number;
   resta: number;
+  /** accounting check of 03/12/2026: IRAP advances already paid, and the IRAP base (new formula only) */
+  acconti_irap_pagati?: number;
+  base_irap?: number;
+  irap_in_piu?: number;
   /** 30/11/2026: December taxes on the profit WITH the partner's expected costs (one invoice, cars). */
   con_costi_previsti?: boolean;
   utile_senza_previsti?: number;
@@ -130,6 +134,15 @@ const TasseAnnoPrima = ({ b }: { b: BloccoTasse }) => {
           { voce: "Tasse dell'anno", valore: t.totale },
           { voce: "Ritenute già trattenute", valore: t.ritenute, segno: "-" },
           { voce: "INPS fissi già pagati", valore: t.inps_pagati, segno: "-" },
+          ...(t.acconti_irap_pagati
+            ? [
+                {
+                  voce: "Acconti IRAP già pagati (F24)",
+                  valore: t.acconti_irap_pagati,
+                  segno: "-" as const,
+                },
+              ]
+            : []),
           { voce: "Resta da pagare", valore: t.resta, segno: "=" },
         ],
         fonte,
@@ -252,11 +265,25 @@ export const spiegaCella = (
     return {
       titolo: `IRAP della SNC, ${titolo}`,
       cosa: "Imposta regionale della società, sull'utile fiscale.",
-      calcolo: [
-        { voce: "Utile fiscale", valore: t.utile_fiscale },
-        { voce: "aliquota", valore: pct(IRAP_RATE), segno: "x" },
-        { voce: "IRAP", valore: t.irap, segno: "=" },
-      ],
+      // new formula (03/12/2026): the IRAP base is the taxable profit plus the mortgage costs IRAP does not deduct
+      calcolo:
+        t.base_irap != null
+          ? [
+              { voce: "Utile fiscale", valore: t.utile_fiscale },
+              {
+                voce: "interessi e oneri dei mutui (l'IRAP non li deduce)",
+                valore: t.irap_in_piu ?? 0,
+                segno: "+",
+              },
+              { voce: "Base IRAP", valore: t.base_irap, segno: "=" },
+              { voce: "aliquota", valore: pct(IRAP_RATE), segno: "x" },
+              { voce: "IRAP", valore: t.irap, segno: "=" },
+            ]
+          : [
+              { voce: "Utile fiscale", valore: t.utile_fiscale },
+              { voce: "aliquota", valore: pct(IRAP_RATE), segno: "x" },
+              { voce: "IRAP", valore: t.irap, segno: "=" },
+            ],
       fonte: fonteTasse(),
     };
   if (riga === "totale")
@@ -475,11 +502,11 @@ const Tabella = ({ b, f }: { b: BloccoTasse; f: FiscaleTasse }) => {
       </table>
       <p className="mt-2 text-xs text-muted-foreground">
         L'utile fiscale si apre nella scheda{" "}
-        <Link to="/tasse/utile-fiscale" className="text-pa-blu">
+        <Link to="/controlli/utile-fiscale" className="text-pa-blu">
           Utile fiscale
         </Link>
         ; le aliquote si provano in{" "}
-        <Link to="/tasse/simula-tasse" className="text-pa-blu">
+        <Link to="/soldi/simula" className="text-pa-blu">
           Simula tasse
         </Link>
         .
@@ -598,8 +625,11 @@ export const TasseAnno = () => {
         utileSenzaPrevisti={dic.utile_senza_previsti ?? dic.utile_fiscale}
         ritenute={dic.ritenute}
         inpsPagati={dic.inps_pagati}
+        accontiIrap={dic.acconti_irap_pagati}
         mesiAlSaldo={b.mesi_al_saldo}
         utileDelGiro={dic.utile_fiscale}
+        parametri={f.parametri_tasse}
+        irapInPiu={f.irap_in_piu_anno}
       />
       <FattureNonPagate />
       {prima && <TasseAnnoPrima b={prima} />}
@@ -654,7 +684,7 @@ export const TasseAnno = () => {
         </ul>
         <p className="mt-2">
           Le risposte dello studio cambiano la stima:{" "}
-          <Link to="/tasse/studio" className="text-pa-blu">
+          <Link to="/controlli/studio" className="text-pa-blu">
             domande per lo studio
           </Link>
           .
@@ -663,7 +693,8 @@ export const TasseAnno = () => {
       <p className="text-xs text-muted-foreground">
         Calcolato il {dataIt(b.calcolato_il)} sui mesi completi fino a{" "}
         {b.al ? nomeMese(b.al) : "n.d."}. IRAP {pct(IRAP_RATE)} dell'utile
-        fiscale.
+        fiscale
+        {f.parametri_tasse?.nuove ? " più interessi e oneri dei mutui" : ""}.
       </p>
     </Pagina>
   );

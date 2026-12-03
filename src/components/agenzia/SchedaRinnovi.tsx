@@ -65,11 +65,22 @@ export const SchedaRinnovi = ({
     <Scheda
       voce="rinnovi"
       ricerca={ricerca}
-      titolo="Tasso di rinnovo"
+      // general plan of 03/12/2026: the name of the question, the counting rule in the explanation
+      titolo="Clienti che rinnovano"
       valore={percento(ac)}
-      spiega={spiegaRinnovi(dati, info, p, "insieme")}
-      etichetta="per scadenza"
-      spiegaEtichetta={`Conta le polizze nel mese in cui scadono, solo i mesi già chiusi da BO (ultimo: ${meseSolo(info.fino_a)}).`}
+      grande
+      spiega={(() => {
+        const s = spiegaRinnovi(dati, info, p, "insieme");
+        return {
+          ...s,
+          cosa: (
+            <>
+              {s.cosa} Conta le polizze nel mese in cui scadono, solo i mesi già
+              chiusi da BO (ultimo: {meseSolo(info.fino_a)}).
+            </>
+          ),
+        };
+      })()}
       allarme={relativa != null && relativa < SOGLIA_ALLARME}
       differenza={
         diff != null && (

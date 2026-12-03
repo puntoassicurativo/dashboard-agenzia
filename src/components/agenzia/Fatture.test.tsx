@@ -298,7 +298,7 @@ describe("Fatture", () => {
       .element(screen.getByRole("region", { name: "In arrivo" }))
       .toBeVisible();
     await expect
-      .element(screen.getByRole("region", { name: "marzo 2030" }))
+      .element(screen.getByRole("group", { name: "marzo 2030" }))
       .toBeVisible();
     const importo = screen
       .getByRole("button", {

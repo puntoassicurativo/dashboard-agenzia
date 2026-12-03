@@ -3,7 +3,7 @@
  * Carica file; everyone sees Da fare. The old addresses (saved links, phone home icons) open the new pages; the old pages stay
  * in the code until the new ones are tried.
  */
-import { Navigate, useParams } from "react-router";
+import { Navigate, useLocation, useParams } from "react-router";
 
 import { Carico, PerSoci, useAccessoUtile } from "./accesso";
 import { Cruscotto } from "./CruscottoSemplice";
@@ -22,14 +22,49 @@ export const Inizio = () => {
 
 /** Where each old tab of Contabilita' went. */
 export const DA_CONTABILITA: Record<string, string> = {
-  andamento: "/utile-costi",
-  personale: "/utile-costi/personale",
-  ritenute: "/utile-costi/ritenute",
-  mutui: "/utile-costi/mutui",
-  studio: "/tasse/studio",
-  "simula-tasse": "/tasse/simula-tasse",
+  andamento: "/soldi",
+  personale: "/controlli/personale",
+  ritenute: "/controlli/ritenute",
+  mutui: "/controlli/mutui",
+  studio: "/controlli/studio",
+  "simula-tasse": "/soldi/simula",
   "tutte-le-fatture": "/fatture",
   fatture: "/fatture",
+};
+
+/**
+ * General plan of 03/12/2026: where the pages of before went (saved links, icons on the phones). Utile e costi and Tasse
+ * became Soldi for the partners; their check tabs and Carica file went to Controlli (a partner without Controlli lands on
+ * Soldi, PerControlli).
+ */
+export const DA_PAGINE_VECCHIE: Record<string, string> = {
+  "utile-costi": "/soldi",
+  "utile-costi/blocchi": "/soldi",
+  "utile-costi/personale": "/controlli/personale",
+  "utile-costi/ritenute": "/controlli/ritenute",
+  "utile-costi/mutui": "/controlli/mutui",
+  "utile-costi/broker": "/controlli/broker",
+  "utile-costi/controlli": "/controlli/correzioni",
+  tasse: "/soldi",
+  "tasse/anno": "/soldi",
+  "tasse/simula-tasse": "/soldi/simula",
+  "tasse/studio": "/controlli/studio",
+  "tasse/utile-fiscale": "/controlli/utile-fiscale",
+  "carica-file": "/controlli/carica-file",
+};
+
+/** An old page: goes to its new place, keeping the query (e.g. ?periodo= of Utile e costi). */
+export const PaginaVecchia = ({
+  base,
+}: {
+  base: "utile-costi" | "tasse" | "carica-file";
+}) => {
+  const { voce } = useParams();
+  const { search } = useLocation();
+  const dove =
+    DA_PAGINE_VECCHIE[voce ? `${base}/${voce}` : base] ??
+    DA_PAGINE_VECCHIE[base];
+  return <Navigate to={`${dove}${search}`} replace />;
 };
 
 /** Where each old tab of Amministrazione went (soci = partners' page, tutti = everyone else). */
@@ -47,7 +82,7 @@ export const DA_AMMINISTRAZIONE: Record<
     soci: "/fatture?tipo=subagenti",
     tutti: "/da-fare?lista=decadi",
   },
-  broker: { soci: "/utile-costi/broker", tutti: "/da-fare" },
+  broker: { soci: "/controlli/broker", tutti: "/da-fare" },
   condizioni: {
     soci: "/da-fare?lista=condizioni",
     tutti: "/da-fare?lista=condizioni",
@@ -56,7 +91,7 @@ export const DA_AMMINISTRAZIONE: Record<
 
 export const VecchiaContabilita = () => {
   const { voce = "" } = useParams();
-  return <Navigate to={DA_CONTABILITA[voce] ?? "/utile-costi"} replace />;
+  return <Navigate to={DA_CONTABILITA[voce] ?? "/soldi"} replace />;
 };
 
 export const VecchiaAmministrazione = () => {

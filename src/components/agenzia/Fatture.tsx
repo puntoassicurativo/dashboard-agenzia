@@ -17,6 +17,7 @@ import {
   UsciteSenzaFattura,
 } from "./ControlloFatture";
 import { useBlocchi } from "./datiLati";
+import { DA_MESE } from "./fattureCassetto";
 import { ErroreCaricamento } from "./ErroreCaricamento";
 import {
   type Bolletta,
@@ -283,13 +284,15 @@ export const Fatture = () => {
   const errore = qs.find((q) => q.error)?.error;
   if (errore) return <ErroreCaricamento errore={errore} />;
 
-  const { elenco: tutte, inArrivo } = unisciFatture({
+  const { elenco: daSempre, inArrivo } = unisciFatture({
     sub: sub.data ?? {},
     broker: broker.data?.mesi ?? {},
     cassetto: cassetto.data?.mesi ?? {},
     bollette: bollette.data?.info?.bollette ?? [],
     fisse: fisse.data?.info?.righe ?? [],
   });
+  // general plan of 03/12/2026: the page starts in November 2025, where the bank statement starts
+  const tutte = daSempre.filter((r) => r.mese >= DA_MESE);
   const righe = filtra(tutte, { tipo, stato, mese, cerca });
   const mesi = perMese(righe);
   const tuttiMesi = [...new Set(tutte.map((r) => r.mese))].sort().reverse();
@@ -381,13 +384,15 @@ export const Fatture = () => {
             Nessuna fattura con questi filtri.
           </div>
         )}
-        {mesi.map((m) => (
-          <section
+        {mesi.map((m, i) => (
+          // general plan of 03/12/2026: a closed month is one line with its total, it opens at a click
+          <details
             key={m.mese}
             aria-label={nomeMese(m.mese)}
+            open={i === 0 || filtrate}
             className="rounded-2xl border bg-card p-4 text-sm"
           >
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <summary className="flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-base font-semibold capitalize">
                 {nomeMese(m.mese)}
               </h2>
@@ -400,7 +405,7 @@ export const Fatture = () => {
                   {euro(m.totale)}
                 </Spiegato>
               </span>
-            </div>
+            </summary>
             <div className="overflow-x-auto">
               {/* fixed columns: the amounts stay aligned from one month to the next */}
               <table className="mt-2 w-full table-fixed tabular-nums">
@@ -428,7 +433,7 @@ export const Fatture = () => {
                 </tbody>
               </table>
             </div>
-          </section>
+          </details>
         ))}
 
         {controllo.data?.info && (

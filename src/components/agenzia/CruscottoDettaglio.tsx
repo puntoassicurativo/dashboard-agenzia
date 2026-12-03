@@ -81,8 +81,14 @@ const Provvigioni = ({ p }: { p: DatiCruscotto }) => {
             mesi={p.mesiAnno}
             primo={confronto[0] || p.m.mese}
             secondo={
+              // check of 03/12/2026: in the first days of the month the page opens on the month just closed, which is
+              // also the second-to-last one: the default is then the month before it, never the same month twice
               confronto[1] ||
-              p.mesiAnno[Math.max(0, p.mesiAnno.length - 2)].mese
+              (p.mesiAnno
+                .map((x) => x.mese)
+                .filter((x) => x < (confronto[0] || p.m.mese))
+                .pop() ??
+                p.mesiAnno[Math.max(0, p.mesiAnno.length - 2)].mese)
             }
             onPrimo={(x) => setConfronto([x, confronto[1]])}
             onSecondo={(x) => setConfronto([confronto[0], x])}
@@ -132,7 +138,7 @@ export const UtileFiscale = ({ p }: { p: DatiCruscotto }) => {
       <Lista elenco={spiegaConPrevisti(f)?.elenco} />
       <p className="text-sm">
         Per provare altri numeri:{" "}
-        <Link to="/tasse/simula-tasse" className="text-pa-blu underline">
+        <Link to="/soldi/simula" className="text-pa-blu underline">
           Simula tasse
         </Link>
         .
@@ -229,7 +235,7 @@ export const CruscottoDettaglio = () => {
       <Testata
         p={dati}
         scegli={scegli}
-        titolo={titolo ?? "Cruscotto"}
+        titolo={titolo ?? "Agenzia"}
         sinistra={
           <Link
             to={`/${ricerca}`}

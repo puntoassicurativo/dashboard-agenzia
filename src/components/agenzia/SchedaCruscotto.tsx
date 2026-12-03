@@ -13,8 +13,10 @@ interface SchedaProps {
   titolo: string;
   valore: string;
   spiega: Spiegazione;
-  /** how the number counts: per competenza, per cassa, ... */
-  etichetta: string;
+  /** how the number counts: per competenza, per cassa, ... (03/12/2026: the Agenzia page puts it in the explanation) */
+  etichetta?: string;
+  /** the four main tiles of the Agenzia page: a bigger number */
+  grande?: boolean;
   spiegaEtichetta?: string;
   allarme?: boolean;
   valoreRosso?: boolean;
@@ -40,6 +42,7 @@ export const Scheda = ({
   differenza,
   righe,
   sotto,
+  grande,
 }: SchedaProps) => {
   const vai = useNavigate();
   const indirizzo = voce ? `/cruscotto/${voce}${ricerca}` : null;
@@ -53,16 +56,18 @@ export const Scheda = ({
       <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-stretch sm:gap-1">
         <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
           <div className="text-sm text-muted-foreground">{titolo}</div>
-          <span
-            className="self-start whitespace-nowrap rounded-md bg-pa-blu-chiaro px-1.5 py-0.5 text-[11px] font-medium text-pa-blu"
-            title={spiegaEtichetta}
-          >
-            {etichetta}
-          </span>
+          {etichetta && (
+            <span
+              className="self-start whitespace-nowrap rounded-md bg-pa-blu-chiaro px-1.5 py-0.5 text-[11px] font-medium text-pa-blu"
+              title={spiegaEtichetta}
+            >
+              {etichetta}
+            </span>
+          )}
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1 sm:items-start">
           <div
-            className={`text-lg font-bold tabular-nums tracking-tight sm:text-2xl xl:text-3xl ${
+            className={`font-bold tabular-nums tracking-tight ${grande ? "text-xl sm:text-3xl xl:text-4xl" : "text-lg sm:text-2xl xl:text-3xl"} ${
               valoreRosso ? "text-pa-rosso" : "text-foreground"
             }`}
           >

@@ -6,7 +6,7 @@
 import { Link } from "react-router";
 
 import { useBlocchi } from "./datiLati";
-import { daCassetto } from "./fattureCassetto";
+import { DA_MESE, daCassetto } from "./fattureCassetto";
 import type { Fattura, FatturaCassetto } from "./fattureUnite";
 import { dataIt, euro } from "./formato";
 import { type Spiegazione, Spiegato } from "./Spiega";
@@ -19,8 +19,10 @@ const somma = (righe: Fattura[]): number =>
 export const nonPagate = (
   mesi: Record<string, { fatture?: FatturaCassetto[] }>,
 ): Fattura[] =>
-  Object.values(mesi)
-    .flatMap((m) => (m.fatture ?? []).map((f, i) => daCassetto(f, i)))
+  Object.entries(mesi)
+    // 03/12/2026: only from the start of the bank statement (older invoices cannot meet their payment)
+    .filter(([mese]) => mese >= DA_MESE)
+    .flatMap(([, m]) => (m.fatture ?? []).map((f, i) => daCassetto(f, i)))
     .filter((r) => r.stato === "da pagare" || r.stato === "da verificare")
     .sort((a, b) => b.data.localeCompare(a.data));
 

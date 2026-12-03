@@ -21,16 +21,19 @@ import { Layout } from "../layout/Layout";
 import { MobileLayout } from "../layout/MobileLayout";
 import { SignupPage } from "../login/SignupPage";
 import { ConfirmationRequired } from "../login/ConfirmationRequired";
-import { CaricaFile } from "../../agenzia/CaricaFile";
 import { DaFarePagina } from "../../agenzia/DaFarePagina";
 import {
+  PaginaVecchia,
   PerSoci,
   VecchiaAmministrazione,
   VecchiaContabilita,
   VecchiaSezione,
 } from "../../agenzia/Indirizzi";
-import { TassePage, UtileCostiPage } from "../../agenzia/Lati";
-import { Fatture } from "../../agenzia/Fatture";
+import { Altro } from "../../agenzia/Altro";
+import { ControlliPagina } from "../../agenzia/Controlli";
+import { FattureSoci } from "../../agenzia/FattureSoci";
+import { SimulaTassePagina } from "../../agenzia/SimulaTassePagina";
+import { Soldi } from "../../agenzia/Soldi";
 import { CruscottoDettaglio } from "../../agenzia/CruscottoDettaglio";
 import {
   getAuthProvider as defaultAuthProviderBuilder,
@@ -231,6 +234,8 @@ export const CRM = ({
 
 // Agency pages after the simplification plan of 21/11/2026 (P4), the same on the computer and on the phone.
 // Partners: Cruscotto, Fatture, Utile e costi, Tasse, Carica file; everyone: Da fare. Old addresses open the new pages.
+// General plan of 02-03/12/2026 (phase 2): partners Agenzia, Soldi, Da fare; the owner also Controlli; the staff Da fare.
+// The pages of before (Utile e costi, Tasse, Carica file and the older ones) open their new place.
 const rottePagineNuove = [
   <Route
     key="cd"
@@ -242,33 +247,62 @@ const rottePagineNuove = [
     }
   />,
   <Route
+    key="so"
+    path="/soldi"
+    element={
+      <PerSoci>
+        <Soldi />
+      </PerSoci>
+    }
+  />,
+  <Route
+    key="sos"
+    path="/soldi/simula"
+    element={
+      <PerSoci>
+        <SimulaTassePagina />
+      </PerSoci>
+    }
+  />,
+  <Route
     key="f"
     path="/fatture"
     element={
       <PerSoci>
-        <Fatture />
+        <FattureSoci />
       </PerSoci>
     }
   />,
-  <Route key="uc" path="/utile-costi" element={<UtileCostiPage />} />,
-  <Route key="ucv" path="/utile-costi/:voce" element={<UtileCostiPage />} />,
-  <Route key="t" path="/tasse" element={<TassePage />} />,
-  <Route key="tv" path="/tasse/:voce" element={<TassePage />} />,
+  <Route key="co" path="/controlli" element={<ControlliPagina />} />,
+  <Route key="cov" path="/controlli/:voce" element={<ControlliPagina />} />,
+  <Route key="al" path="/altro" element={<Altro />} />,
+  <Route key="df" path="/da-fare" element={<DaFarePagina />} />,
+  // old addresses
+  <Route
+    key="uc"
+    path="/utile-costi"
+    element={<PaginaVecchia base="utile-costi" />}
+  />,
+  <Route
+    key="ucv"
+    path="/utile-costi/:voce"
+    element={<PaginaVecchia base="utile-costi" />}
+  />,
+  <Route key="t" path="/tasse" element={<PaginaVecchia base="tasse" />} />,
+  <Route
+    key="tv"
+    path="/tasse/:voce"
+    element={<PaginaVecchia base="tasse" />}
+  />,
   <Route
     key="cf"
     path="/carica-file"
-    element={
-      <PerSoci>
-        <CaricaFile />
-      </PerSoci>
-    }
+    element={<PaginaVecchia base="carica-file" />}
   />,
-  <Route key="df" path="/da-fare" element={<DaFarePagina />} />,
-  // old addresses (the old pages stay in the code until the new ones are tried)
   <Route
     key="a"
     path="/andamento"
-    element={<Navigate to="/utile-costi" replace />}
+    element={<Navigate to="/soldi" replace />}
   />,
   <Route key="c" path="/contabilita" element={<VecchiaContabilita />} />,
   <Route key="cv" path="/contabilita/:voce" element={<VecchiaContabilita />} />,

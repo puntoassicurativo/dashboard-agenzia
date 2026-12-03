@@ -97,23 +97,50 @@ export const ScegliMese = ({ mesi, scelto, onScegli }: ScegliMeseProps) => (
   </label>
 );
 
-/** Difference in euro in a pill, with arrow and word (never colour alone). */
+/** First days of a month (general plan of 03/12/2026): the details open on the month just closed, and the month just
+ * started is never red (on 02/12 Provvigioni showed 0 euro in red, -100%). */
+export const GIORNI_INIZIO = 5;
+
+/** The running month in its first GIORNI_INIZIO days. */
+export const appenaIniziato = (m: {
+  parziale?: boolean;
+  fino_al?: string | null;
+}): boolean =>
+  !!m.parziale &&
+  !!m.fino_al &&
+  parseInt(m.fino_al.slice(8, 10), 10) <= GIORNI_INIZIO;
+
+/** Pure: the month the detail pages open on when none is picked: the last one, or the one before in the first days. */
+export const meseDiPartenza = <
+  M extends { parziale?: boolean; fino_al?: string | null },
+>(
+  mesi: M[],
+): M =>
+  mesi.length > 1 && appenaIniziato(mesi[mesi.length - 1])
+    ? mesi[mesi.length - 2]
+    : mesi[mesi.length - 1];
+
+/** Difference in euro in a pill, with arrow and word (never colour alone). Neutral in a month just started. */
 const Differenza = ({
   valore,
   testo,
   spiega,
+  neutro,
 }: {
   valore: number;
   testo: string;
   spiega?: Spiegazione;
+  neutro?: boolean;
 }) => {
   const su = valore >= 0;
   return (
     <span
       className={`self-start rounded-full px-2.5 py-0.5 font-medium ${
-        su
-          ? "bg-pa-verde-chiaro text-pa-verde"
-          : "bg-pa-rosso-chiaro text-pa-rosso"
+        neutro
+          ? "bg-muted text-muted-foreground"
+          : su
+            ? "bg-pa-verde-chiaro text-pa-verde"
+            : "bg-pa-rosso-chiaro text-pa-rosso"
       }`}
     >
       {su ? "▲" : "▼"} <Forse spiega={spiega}>{euroSegno(valore)}</Forse>{" "}
@@ -171,12 +198,13 @@ export const RiquadroProvvigioniMese = ({
   <Riquadro
     titolo={`Provvigioni di ${meseSolo(m.mese)}${m.parziale ? ` fino al ${giorno(m.fino_al)}` : ""}`}
     valore={euro(m.provv)}
-    colore={m.differenza >= 0 ? "verde" : "rosso"}
+    colore={appenaIniziato(m) ? "blu" : m.differenza >= 0 ? "verde" : "rosso"}
     serie={serie}
     etichettaSerie="Provvigioni degli ultimi 12 mesi"
     spiega={spiegaProvv(m)}
   >
     <Differenza
+      neutro={appenaIniziato(m)}
       valore={m.differenza}
       testo={`sul ${parseInt(m.mese.slice(0, 4), 10) - 1}`}
       spiega={spiegaDifferenzaProvv(m)}

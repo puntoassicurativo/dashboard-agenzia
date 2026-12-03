@@ -3,23 +3,29 @@
  * expect to pay by December, with Aggiungi / Cambia / Togli. The section recomputes at once (costiPrevisti.ts, same
  * rules and rounding as the agent); the rest of the pages follow with the next morning run.
  */
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { CostiPrevistiModulo } from "./CostiPrevistiModulo";
 import {
   type CostoCalcolato,
-  type Ricalcolo,
   ricalcola,
   type VoceGiro,
 } from "./calcoloCostiPrevisti";
 import { dataIt, euro, meseSolo } from "./formato";
 import { nomi } from "./nomi";
-import { type RigaCalcolo, type Spiegazione, Spiegato } from "./Spiega";
-import { IRAP_RATE } from "./tasse";
+import { type Spiegazione, Spiegato } from "./Spiega";
+import {
+  spiegaDaParte,
+  spiegaIrap,
+  spiegaResta,
+  spiegaSocio,
+  spiegaTasse,
+  spiegaTotale,
+  spiegaUtile,
+  spiegaVoce,
+} from "./spiegaSoldi";
+import type { ParametriTasse } from "./tasse";
 import { useCostiPrevisti, useTogliCosto } from "./useCostiPrevisti";
-
-const FONTE_TABELLA =
-  "elenco dei costi previsti (questa pagina); pagato in banca dal giro del mattino (estratti conto)";
 
 interface CostiPrevistiProps {
   anno: number;
@@ -28,143 +34,19 @@ interface CostiPrevistiProps {
   utileSenzaPrevisti: number;
   ritenute: number;
   inpsPagati: number;
+  /** IRAP advances already paid (tasse row, accounting check of 03/12/2026) */
+  accontiIrap?: number;
   mesiAlSaldo: number;
   /** December figures of the morning run, to say when the page and the run differ */
   utileDelGiro: number;
+  /** rates of the one tax formula and the IRAP extra (fiscale row, 03/12/2026) */
+  parametri?: ParametriTasse | null;
+  irapInPiu?: number | null;
+  /** Soldi page (03/12/2026): only the list with Aggiungi / Cambia / Togli; the tax table is the page's own */
+  soloElenco?: boolean;
+  /** extra action under the list (Soldi: "Prova in Simula tasse") */
+  azione?: ReactNode;
 }
-
-const spiegaVoce = (v: CostoCalcolato): Spiegazione => ({
-  titolo: v.riga.voce,
-  cosa: v.riga.cerca
-    ? `Importo previsto meno quanto già pagato. In banca il giro cerca "${v.riga.cerca}" fra le uscite dell'anno${
-        v.bancaDaAggiornare
-          ? ": il nome è nuovo o cambiato, il pagato in banca arriva col giro di domattina"
-          : ""
-      }.`
-    : "Importo previsto meno quanto già pagato, segnato a mano: senza nome in banca il giro non lo cerca.",
-  calcolo: [
-    { voce: "Importo previsto", valore: v.riga.importo },
-    { voce: "Pagato in banca", valore: v.pagatoBanca, segno: "-" },
-    { voce: "Pagato segnato a mano", valore: v.pagatoAMano, segno: "-" },
-    { voce: "Resta da pagare (mai sotto zero)", valore: v.resta, segno: "=" },
-  ],
-  fonte: FONTE_TABELLA,
-});
-
-const spiegaTotale = (r: Ricalcolo): Spiegazione => ({
-  titolo: "Costi previsti ancora da pagare",
-  cosa: "La somma di quanto resta da pagare di ogni costo previsto.",
-  calcolo: [
-    ...r.voci.map(
-      (v, i): RigaCalcolo => ({
-        voce: v.riga.voce,
-        valore: v.resta,
-        segno: i ? "+" : undefined,
-      }),
-    ),
-    { voce: "Totale", valore: r.totaleResta, segno: "=" },
-  ],
-  fonte: FONTE_TABELLA,
-});
-
-const spiegaUtile = (r: Ricalcolo): Spiegazione => ({
-  titolo: "Utile fiscale previsto con i costi previsti",
-  cosa: "La proiezione a dicembre del giro meno i costi previsti ancora da pagare. Le tasse si calcolano su questa cifra.",
-  calcolo: [
-    {
-      voce: "Utile fiscale previsto senza i costi previsti",
-      valore: r.utileSenzaPrevisti,
-    },
-    {
-      voce: "Costi previsti ancora da pagare",
-      valore: r.totaleResta,
-      segno: "-",
-    },
-    { voce: "Utile fiscale previsto", valore: r.utile, segno: "=" },
-  ],
-  fonte: `proiezione del giro del mattino; ${FONTE_TABELLA}`,
-});
-
-const spiegaSocio = (r: Ricalcolo, i: 0 | 1): Spiegazione => {
-  const chi = nomi().soci[i];
-  const valore = i === 0 ? r.tasse.firstPartner : r.tasse.secondPartner;
-  const pezzi = r.tasse.inps + r.tasse.irpef + r.tasse.surtax;
-  const centesimo = Math.round((valore - pezzi) * 100) / 100;
-  return {
-    titolo: `Tasse di ${chi}`,
-    cosa: `Sulla metà dell'utile fiscale (${euro(r.tasse.share)}): contributi INPS, IRPEF e addizionali, stesse aliquote di Simula tasse.`,
-    calcolo: [
-      { voce: "INPS commercianti", valore: r.tasse.inps },
-      { voce: "IRPEF", valore: r.tasse.irpef, segno: "+" },
-      { voce: "Addizionali", valore: r.tasse.surtax, segno: "+" },
-      ...(centesimo
-        ? [
-            {
-              voce: "arrotondamento al centesimo",
-              valore: Math.abs(centesimo),
-              segno: centesimo < 0 ? ("-" as const) : ("+" as const),
-            },
-          ]
-        : []),
-      { voce: `Tasse di ${chi}`, valore, segno: "=" },
-    ],
-    fonte: "aliquote di Simula tasse",
-  };
-};
-
-const spiegaTasse = (r: Ricalcolo): Spiegazione => ({
-  titolo: "Tasse dell'anno con i costi previsti",
-  cosa: "I due soci e l'IRAP della società sull'utile fiscale previsto.",
-  calcolo: [
-    { voce: `Tasse di ${nomi().soci[0]}`, valore: r.tasse.firstPartner },
-    {
-      voce: `Tasse di ${nomi().soci[1]}`,
-      valore: r.tasse.secondPartner,
-      segno: "+",
-    },
-    { voce: "IRAP della SNC", valore: r.tasse.irap, segno: "+" },
-    { voce: "Totale", valore: r.tasse.total, segno: "=" },
-  ],
-  fonte: "aliquote di Simula tasse",
-});
-
-const spiegaIrap = (r: Ricalcolo): Spiegazione => ({
-  titolo: "IRAP della SNC",
-  cosa: "Imposta regionale della società, sull'utile fiscale previsto.",
-  calcolo: [
-    { voce: "Utile fiscale previsto", valore: r.utile },
-    {
-      voce: "aliquota",
-      valore: `${(IRAP_RATE * 100).toLocaleString("it-IT", { maximumFractionDigits: 1 })}%`,
-      segno: "x",
-    },
-    { voce: "IRAP", valore: r.tasse.irap, segno: "=" },
-  ],
-  fonte: "aliquote di Simula tasse",
-});
-
-const spiegaResta = (r: Ricalcolo): Spiegazione => ({
-  titolo: "Resta da pagare (stima)",
-  cosa: "Tasse dell'anno meno quello che è già stato versato.",
-  calcolo: [
-    { voce: "Tasse dell'anno", valore: r.tasse.total },
-    { voce: "Ritenute già trattenute", valore: r.ritenute, segno: "-" },
-    { voce: "INPS fissi già pagati", valore: r.inpsPagati, segno: "-" },
-    { voce: "Resta da pagare", valore: r.restaDaPagare, segno: "=" },
-  ],
-  fonte: "ritenute e INPS dalla riga tasse del giro del mattino",
-});
-
-const spiegaDaParte = (r: Ricalcolo): Spiegazione => ({
-  titolo: "Da mettere da parte ogni mese (stima)",
-  cosa: "Quello che resta da pagare diviso i mesi che mancano al saldo di fine giugno.",
-  calcolo: [
-    { voce: "Resta da pagare", valore: r.restaDaPagare },
-    { voce: "mesi", valore: String(r.mesiAlSaldo), segno: ":" },
-    { voce: "Al mese", valore: r.daParteAlMese, segno: "=" },
-  ],
-  fonte: "riga tasse del giro del mattino",
-});
 
 const Voce = ({
   v,
@@ -188,8 +70,13 @@ const Voce = ({
         </span>
       </div>
       <div className="text-xs text-muted-foreground tabular-nums">
-        previsto {euro(r.importo)}
-        {v.pagato > 0 && `, già pagato ${euro(v.pagato)}`}
+        previsto <Spiegato spiega={spiegaVoce(v)}>{euro(r.importo)}</Spiegato>
+        {v.pagato > 0 && (
+          <>
+            , già pagato{" "}
+            <Spiegato spiega={spiegaVoce(v)}>{euro(v.pagato)}</Spiegato>
+          </>
+        )}
         {r.mese
           ? `, a ${meseSolo(`${anno}-${String(r.mese).padStart(2, "0")}`)}`
           : ""}
@@ -294,9 +181,9 @@ export const CostiPrevisti = (p: CostiPrevistiProps) => {
         Costi previsti a fine {p.anno}
       </h2>
       <p className="mt-1 text-muted-foreground">
-        I costi che i soci prevedono di pagare entro dicembre abbassano l'utile
-        fiscale e le tasse. Questa sezione e il Cruscotto si aggiornano subito;
-        Utile e costi si allinea col giro del mattino dopo.
+        {p.soloElenco
+          ? "I costi che i soci prevedono di pagare entro dicembre abbassano l'utile previsto e le tasse: tutta la dashboard si aggiorna subito."
+          : "I costi che i soci prevedono di pagare entro dicembre abbassano l'utile fiscale e le tasse. Questa sezione e le pagine Agenzia e Soldi si aggiornano subito; il percorso dei soldi si allinea col giro del mattino dopo."}
       </p>
       {r.voci.length ? (
         <ul className="mt-2">
@@ -327,57 +214,60 @@ export const CostiPrevisti = (p: CostiPrevistiProps) => {
           Aggiungi un costo previsto
         </button>
       )}
-      <ul className="mt-3">
-        <Riga
-          nome="Utile fiscale previsto senza i costi previsti"
-          spiega={spiegaUtile(r)}
-          valore={r.utileSenzaPrevisti}
-        />
-        <Riga
-          nome="meno costi previsti ancora da pagare"
-          spiega={spiegaTotale(r)}
-          valore={r.totaleResta}
-        />
-        <Riga
-          nome="= Utile fiscale previsto"
-          spiega={spiegaUtile(r)}
-          valore={r.utile}
-          forte
-        />
-        <Riga
-          nome={`Tasse di ${nomi().soci[0]}`}
-          spiega={spiegaSocio(r, 0)}
-          valore={r.tasse.firstPartner}
-        />
-        <Riga
-          nome={`Tasse di ${nomi().soci[1]}`}
-          spiega={spiegaSocio(r, 1)}
-          valore={r.tasse.secondPartner}
-        />
-        <Riga
-          nome="IRAP della SNC"
-          spiega={spiegaIrap(r)}
-          valore={r.tasse.irap}
-        />
-        <Riga
-          nome="= Tasse di dicembre"
-          spiega={spiegaTasse(r)}
-          valore={r.tasse.total}
-          forte
-        />
-        <Riga
-          nome="Resta da pagare (stima)"
-          spiega={spiegaResta(r)}
-          valore={r.restaDaPagare}
-        />
-        <Riga
-          nome="Da mettere da parte al mese"
-          spiega={spiegaDaParte(r)}
-          valore={r.daParteAlMese}
-          forte
-        />
-      </ul>
-      {diverso && (
+      {p.azione}
+      {!p.soloElenco && (
+        <ul className="mt-3">
+          <Riga
+            nome="Utile fiscale previsto senza i costi previsti"
+            spiega={spiegaUtile(r)}
+            valore={r.utileSenzaPrevisti}
+          />
+          <Riga
+            nome="meno costi previsti ancora da pagare"
+            spiega={spiegaTotale(r)}
+            valore={r.totaleResta}
+          />
+          <Riga
+            nome="= Utile fiscale previsto"
+            spiega={spiegaUtile(r)}
+            valore={r.utile}
+            forte
+          />
+          <Riga
+            nome={`Tasse di ${nomi().soci[0]}`}
+            spiega={spiegaSocio(r, 0, p.parametri ?? undefined)}
+            valore={r.tasse.firstPartner}
+          />
+          <Riga
+            nome={`Tasse di ${nomi().soci[1]}`}
+            spiega={spiegaSocio(r, 1, p.parametri ?? undefined)}
+            valore={r.tasse.secondPartner}
+          />
+          <Riga
+            nome="IRAP della SNC"
+            spiega={spiegaIrap(r, p.parametri ?? undefined, p.irapInPiu ?? 0)}
+            valore={r.tasse.irap}
+          />
+          <Riga
+            nome="= Tasse di dicembre"
+            spiega={spiegaTasse(r)}
+            valore={r.tasse.total}
+            forte
+          />
+          <Riga
+            nome="Resta da pagare (stima)"
+            spiega={spiegaResta(r)}
+            valore={r.restaDaPagare}
+          />
+          <Riga
+            nome="Da mettere da parte al mese"
+            spiega={spiegaDaParte(r)}
+            valore={r.daParteAlMese}
+            forte
+          />
+        </ul>
+      )}
+      {diverso && !p.soloElenco && (
         <p className="mt-2 rounded bg-amber-100 px-2 py-1 text-amber-900">
           Con le modifiche di oggi l'utile previsto passa da{" "}
           {euro(p.utileDelGiro)} a {euro(r.utile)}: le cifre qui sopra sono già

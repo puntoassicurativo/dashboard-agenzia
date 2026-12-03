@@ -21,7 +21,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import { getSupabaseClient } from "../atomic-crm/providers/supabase/supabase";
-import { useAccessoUtile } from "./accesso";
+import { useAccessoUtile, useRuolo } from "./accesso";
 import { useCaricamenti } from "./caricamentiDati";
 import { mesiInLettere } from "./formato";
 
@@ -53,7 +53,11 @@ export const notificheValide = (valore: unknown): Notifica[] =>
 /** A colleague cannot open Carica file: no link, and the text says who does it (review R065). */
 export const perChiNonESocio = (n: Notifica): Notifica =>
   n.link?.startsWith("/carica-file")
-    ? { ...n, link: null, testo: `${n.testo} La carica un socio.`.trim() }
+    ? {
+        ...n,
+        link: null,
+        testo: `${n.testo} La carica chi segue i controlli.`.trim(),
+      }
     : n;
 
 /** The morning run starts at 6:30; from 8 its notifications should be there. */
@@ -152,9 +156,12 @@ const NON_CARICATE: Notifica = {
 const CampanellaInterna = ({ className }: { className?: string }) => {
   const [aperta, setAperta] = useState(false);
   const { data: socio } = useAccessoUtile();
+  // 03/12/2026: Carica file is in the owner's Controlli area; a partner without it gets the text, not a dead link
+  const { data: ruolo } = useRuolo();
+  const controlli = ruolo?.controlli ?? !!socio;
   const tutti = useNotificheTutti();
   const soci = useNotificheSoci(!!socio);
-  const caricati = useCaricamenti(!!socio);
+  const caricati = useCaricamenti(controlli);
   if (tutti.isPending) return null;
   const decadiCaricate = (caricati.data ?? [])
     .filter((c) => c.tipo === "decade" && !c.scaricato)
@@ -167,7 +174,7 @@ const CampanellaInterna = ({ className }: { className?: string }) => {
         soci.data ?? [],
         decadiCaricate,
         new Date(),
-      ).map((x) => (socio ? x : perChiNonESocio(x)));
+      ).map((x) => (controlli ? x : perChiNonESocio(x)));
   const n = lista.length;
   return (
     <Popover open={aperta} onOpenChange={setAperta}>

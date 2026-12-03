@@ -12,7 +12,7 @@ import { type ReactNode, useEffect } from "react";
 import { useSearchParams } from "react-router";
 
 import { getSupabaseClient } from "../atomic-crm/providers/supabase/supabase";
-import { useAccessoUtile } from "./accesso";
+import { useRuolo } from "./accesso";
 import { ErroreCaricamento } from "./ErroreCaricamento";
 
 import { DecadiSubagenti, Scadenze } from "./AmministrazionePagine";
@@ -23,7 +23,6 @@ import { useRighe } from "./datiLati";
 import { Pagina } from "./Lato";
 import { Sezione } from "./Sezione";
 import { SEZIONI, SezionePage, useInfo } from "./Sezioni";
-import { Telefono } from "./Telefono";
 
 /** Lists used in the last two weeks (A, G) and the new ones still on trial (I, L): register P3.1. */
 export const LISTE_IN_USO = ["A", "G", "I", "L"];
@@ -32,9 +31,17 @@ export const ALTRE_LISTE = ["B", "C", "D", "E", "H", "F"];
 /** Lists with the agency's own figures: partners only (RLS in 20261123180000_sezioni_riservate_soci.sql). */
 export const LISTE_SOCI = ["F", "H"];
 
-/** The other lists a user sees: a colleague (or a user not yet known) does not get the partners' lists. */
-export const altreListe = (socio: boolean): string[] =>
-  socio ? ALTRE_LISTE : ALTRE_LISTE.filter((k) => !LISTE_SOCI.includes(k));
+/** The decade check moved to the owner's Controlli area (general plan of 03/12/2026, also in the database). */
+export const LISTE_CONTROLLI = ["H"];
+
+/** The other lists a user sees: a colleague (or a user not yet known) does not get the partners' lists; the decade
+ * check only with the Controlli area. */
+export const altreListe = (socio: boolean, controlli = socio): string[] =>
+  ALTRE_LISTE.filter(
+    (k) =>
+      (socio || !LISTE_SOCI.includes(k)) &&
+      (controlli || !LISTE_CONTROLLI.includes(k)),
+  );
 
 interface ContiLista {
   daFare: number;
@@ -112,9 +119,9 @@ const Blocco = ({
 export const DaFarePagina = () => {
   const [parametri] = useSearchParams();
   const lista = (parametri.get("lista") ?? "").toUpperCase();
-  const accesso = useAccessoUtile();
-  const socio = accesso.data === true;
-  const altre = altreListe(socio);
+  const ruolo = useRuolo();
+  const socio = ruolo.data?.socio === true;
+  const altre = altreListe(socio, ruolo.data?.controlli === true);
   const sca = useRighe<DatiScadenza>("SCA");
   const info = useInfo();
   const daFare = useDaFare([
@@ -150,11 +157,14 @@ export const DaFarePagina = () => {
       150,
     );
     return () => clearTimeout(t);
-  }, [lista, altre]);
+    // check of 03/12/2026: "altre" is a new array at every render; with it as a dependency every refetch (ticking
+    // Fatto) scrolled back to the list of the link. The joined text changes only when the lists change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lista, altre.join(",")]);
   return (
     <Pagina
       titolo="Da fare"
-      sotto="Le cose da fare in agenzia. Ogni riga ha Fatto e la nota, salvati per tutti."
+      sotto="Le cose da fare in agenzia, col nome di chi tocca. Ogni riga ha Fatto e la nota, salvati per tutti."
     >
       {sca.error && <ErroreCaricamento cosa="le scadenze" errore={sca.error} />}
       {info.error && (
@@ -222,7 +232,6 @@ export const DaFarePagina = () => {
           ))}
         </div>
       </details>
-      <Telefono />
     </Pagina>
   );
 };

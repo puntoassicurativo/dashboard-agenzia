@@ -144,10 +144,10 @@ const Indietro = () => {
   );
 };
 
-const app = () =>
+const app = (da = "/") =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter initialEntries={["/"]}>
+      <MemoryRouter initialEntries={[da]}>
         <Routes>
           <Route path="/" element={<Cruscotto />} />
           <Route
@@ -164,42 +164,50 @@ const app = () =>
     </QueryClientProvider>,
   );
 
-describe("Cruscotto semplice", () => {
-  it("shows one number per tile and a tile opens its detail page", async () => {
+describe("Agenzia (general plan of 03/12/2026)", () => {
+  it("shows the four big tiles from January, without technical labels on the tiles", async () => {
     const screen = await app();
-    // 25/11/2026: the page opens from January, each tile says how its number counts
+    await expect.element(screen.getByText("Come va l'agenzia")).toBeVisible();
     await expect
-      .element(screen.getByText("Provvigioni da gennaio"))
+      .element(screen.getByText("Provvigioni", { exact: true }))
       .toBeVisible();
     await expect
-      .element(screen.getByText("per competenza").first())
+      .element(screen.getByText("Incassi", { exact: true }))
       .toBeVisible();
-    await screen.getByText("Saldo del conto premi").click();
+    await expect
+      .element(screen.getByText("Portafoglio cresciuto (auto + RE)"))
+      .toBeVisible();
+    // the label "per competenza" moved into the explanation of the number
+    expect(screen.container.textContent).not.toMatch(/per competenza/);
+    // no period switch on the main page: the month view is in the details
+    await expect
+      .element(screen.getByRole("button", { name: "Mese", exact: true }))
+      .not.toBeInTheDocument();
+  });
+
+  it("the portfolio tile is the car delta plus the RE delta", async () => {
+    const screen = await app();
+    // invented deltas: 100 - 40 = 60 each, together +120
+    await expect.element(screen.getByText(/^\+120\s/).first()).toBeVisible();
+  });
+
+  it("a click on the number opens its list and stays on the main page", async () => {
+    const screen = await app();
+    await screen
+      .getByRole("button", {
+        name: /^Provvigioni da gennaio al 10\/02\/2030: come si calcola/,
+      })
+      .click();
+    await expect
+      .element(screen.getByRole("heading", { name: /mese per mese/ }))
+      .toBeVisible();
     await expect
       .element(screen.getByRole("link", { name: "‹ Cruscotto" }))
-      .toBeVisible();
-    await expect
-      .element(
-        screen.getByRole("heading", {
-          name: "Saldo del conto premi",
-          level: 1,
-        }),
-      )
-      .toBeVisible();
-    // the movements behind the surplus are written out on the detail page
-    await expect.element(screen.getByText(/rimessa di prova/)).toBeVisible();
-    await expect
-      .element(
-        screen.getByText(
-          "Saldo di partenza + entrate - uscite = saldo di oggi.",
-        ),
-      )
-      .toBeVisible();
+      .not.toBeInTheDocument();
   });
 
   it("the movements of the premium account can be filtered by exits and by text", async () => {
-    const screen = await app();
-    await screen.getByText("Saldo del conto premi").click();
+    const screen = await app("/cruscotto/avanzo");
     await expect.element(screen.getByText(/rimessa di prova/)).toBeVisible();
     await screen
       .getByRole("combobox", { name: "Entrate o uscite" })
@@ -218,57 +226,18 @@ describe("Cruscotto semplice", () => {
     await expect
       .element(screen.getByText(/bonifico di prova/))
       .not.toBeInTheDocument();
-    await expect
-      .element(screen.getByText(/Totale delle 1 righe mostrate/))
-      .toBeVisible();
   });
 
-  it("a click on the number opens its list and stays on the main page", async () => {
-    const screen = await app();
-    await screen
-      .getByRole("button", {
-        name: /^Provvigioni da gennaio al 10\/02\/2030: come si calcola/,
-      })
-      .click();
-    await expect
-      .element(screen.getByRole("heading", { name: /mese per mese/ }))
-      .toBeVisible();
-    await expect
-      .element(screen.getByRole("link", { name: "‹ Cruscotto" }))
-      .not.toBeInTheDocument();
-  });
-
-  it("the period switch shows the month, with the same comparison on last year", async () => {
-    const screen = await app();
-    await screen.getByRole("button", { name: "Mese", exact: true }).click();
-    await expect
-      .element(screen.getByText("Provvigioni di febbraio fino al 10"))
-      .toBeVisible();
-    await expect
-      .element(screen.getByRole("button", { name: "Mese", exact: true }))
-      .toHaveAttribute("aria-pressed", "true");
-    await screen
-      .getByRole("button", {
-        name: /^Provvigioni dal 1 al 10 febbraio 2030: come si calcola/,
-      })
-      .click();
-    await expect
-      .element(screen.getByRole("heading", { name: /ramo per ramo/ }))
-      .toBeVisible();
-  });
-
-  it("one Back after Dettagli returns to the Cruscotto (review R041)", async () => {
+  it("one Back after Dettagli returns to Agenzia (review R041)", async () => {
     const screen = await app();
     // keyboard, not the mouse: in a small test window a hover panel can cover the link
     const link = screen.getByRole("link", {
-      name: "Saldo del conto premi: apri il dettaglio",
+      name: "Provvigioni: apri il dettaglio",
     });
     await expect.element(link).toBeVisible();
     (link.element() as HTMLElement).focus();
     await userEvent.keyboard("{Enter}");
     await screen.getByText("indietro di prova").click();
-    await expect
-      .element(screen.getByText("Provvigioni da gennaio"))
-      .toBeVisible();
+    await expect.element(screen.getByText("Come va l'agenzia")).toBeVisible();
   });
 });

@@ -515,7 +515,7 @@ export const ControlliMese = () => {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
           Controlli del mese e correzioni delle voci. I numeri principali sono
-          in Utile a blocchi e nel Cruscotto.
+          nelle pagine Agenzia e Soldi.
         </p>
         <label className="text-sm flex items-center gap-2">
           Mese

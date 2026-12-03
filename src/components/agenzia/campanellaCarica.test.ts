@@ -174,14 +174,14 @@ describe("notifiche lette dal database", () => {
   it("gives a colleague no link to the partners' upload page (review R065)", () => {
     const n = perChiNonESocio(decade);
     expect(n.link).toBeNull();
-    expect(n.testo).toContain("La carica un socio");
+    expect(n.testo).toContain("La carica chi segue i controlli");
   });
 });
 
 describe("vecchi indirizzi", () => {
   it("send the old Contabilita' and Amministrazione tabs to the new pages", () => {
-    expect(DA_CONTABILITA.andamento).toBe("/utile-costi");
-    expect(DA_CONTABILITA["simula-tasse"]).toBe("/tasse/simula-tasse");
+    expect(DA_CONTABILITA.andamento).toBe("/soldi");
+    expect(DA_CONTABILITA["simula-tasse"]).toBe("/soldi/simula");
     expect(DA_AMMINISTRAZIONE["fatture-subagenti"]).toEqual({
       soci: "/fatture?tipo=subagenti",
       tutti: "/da-fare?lista=decadi",

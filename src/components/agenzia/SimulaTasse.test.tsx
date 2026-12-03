@@ -1,38 +1,16 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 
+import { euro } from "./formato";
 import { impostaNomi } from "./nomi";
+import { simula } from "./simula";
+import { datiDiProva } from "./soldiProva";
 import { SimulaTasse } from "./SimulaTasse";
-import { flatRateTaxes, parseAmount, simulate, splitTaxes } from "./tasse";
+import { flatRateTaxes, parseAmount } from "./tasse";
+import type { DatiSoldi } from "./useSoldi";
 
 // Reference values computed with the agent's own formula (fiscale.py `tasse`) on an invented profit.
-describe("splitTaxes", () => {
-  it("matches the agent formula on a 50/50 split", () => {
-    const s = splitTaxes(170000, 50, 0);
-    expect(s.irap).toBe(6630);
-    expect(s.partners[0]).toEqual({
-      share: 85000,
-      inps: 20808,
-      irpef: 19802.56,
-      surtax: 1604.8,
-      total: 42215.36,
-    });
-    expect(s.total).toBe(91060.72);
-  });
-
-  it("taxes the two partners separately on an uneven split", () => {
-    const s = splitTaxes(170000, 49, 0);
-    expect(s.partners[0].irpef).toBe(19250.51);
-    expect(s.partners[1].irpef).toBe(20354.61);
-  });
-
-  it("subtracts the withholdings and spreads the rest over twelve months", () => {
-    const s = splitTaxes(170000, 50, 12000);
-    expect(s.stillToPay).toBe(79060.72);
-    expect(s.perMonth).toBe(6588.39);
-  });
-});
-
 describe("parseAmount", () => {
   it("reads amounts typed the Italian way and rejects text", () => {
     expect(parseAmount("170.000")).toBe(170000);
@@ -50,42 +28,21 @@ describe("parseAmount", () => {
 });
 
 describe("flatRateTaxes", () => {
-  it("applies the partners' rule: 5% tax and 25% INPS on 78% of the invoice", () => {
+  it("takes the INPS off the income before the 5% tax (art. 1 c. 64 L. 190/2014)", () => {
+    // income 78% of 10.000 = 7.800; INPS 25% = 1.950; tax 5% of (7.800 - 1.950) = 292,50
     expect(flatRateTaxes(10000)).toEqual({
       base: 7800,
-      tax: 390,
+      tax: 292.5,
       inps: 1950,
-      total: 2340,
+      total: 2242.5,
     });
   });
-});
-
-describe("simulate", () => {
-  const flat = { coefficient: 78, tax: 5, inps: 25 };
-
-  it("lowers the profit by the pieces and adds the flat-rate person's taxes", () => {
-    const s = simulate(
-      170000,
-      [
-        { label: "Fattura di prova", amount: 10000, flatRate: true },
-        { label: "Costo di prova", amount: 5000, flatRate: false },
-      ],
-      50,
-      0,
-      flat,
-    );
-    expect(s.profit).toBe(155000);
-    expect(s.recipientsTotal).toBe(2340);
-    expect(s.grandTotal).toBe(
-      Math.round((splitTaxes(155000, 50, 0).total + 2340) * 100) / 100,
-    );
-    expect(s.saving).toBe(
-      Math.round((splitTaxes(170000, 50, 0).total - s.grandTotal) * 100) / 100,
-    );
+  it("the 15% after the first five years, same deduction", () => {
+    expect(flatRateTaxes(10000, 78, 15, 25).tax).toBe(877.5);
   });
 });
 
-describe("SimulaTasse", () => {
+describe("SimulaTasse rifatto", () => {
   // the flat-rate words come from the private names of the run: invented ones here
   beforeEach(() => {
     impostaNomi({ soci: ["Anna", "Bruno"], forfettari: ["inventata"] });
@@ -94,53 +51,63 @@ describe("SimulaTasse", () => {
     impostaNomi(null);
   });
 
-  it("names the partners with the names of the run", async () => {
-    const screen = await render(<SimulaTasse {...props} />);
+  const monta = (d: DatiSoldi) =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <SimulaTasse d={d} />
+      </QueryClientProvider>,
+    );
+
+  it("answers the question at the top: how much tax the expenses save", async () => {
+    const d = datiDiProva();
+    const s = simula(
+      d.r.utileSenzaPrevisti,
+      [
+        { label: "Fattura inventata", amount: 40000, flatRate: true },
+        { label: "Auto", amount: 20000, flatRate: false },
+      ],
+      d.parametri,
+      d.irapInPiu,
+      { ritenute: d.r.ritenute, inpsPagati: d.r.inpsPagati },
+    );
+    const screen = await monta(d);
     await expect
-      .element(screen.getByText("Tasse e contributi di Anna").first())
+      .element(
+        screen.getByText("Con queste spese le tasse di tutti scendono di"),
+      )
       .toBeVisible();
     await expect
-      .element(screen.getByText("Tasse e contributi di Bruno").first())
+      .element(screen.getByText(euro(s.risparmio, 0), { exact: true }).first())
+      .toBeVisible();
+    await expect.element(screen.getByText("Senza spese")).toBeVisible();
+    await expect.element(screen.getByText("Tasse di Anna")).toBeVisible();
+  });
+
+  it("changes the answer while typing an amount", async () => {
+    const d = datiDiProva();
+    const screen = await monta(d);
+    await screen.getByLabelText("Importo").nth(1).fill("50.000");
+    const s = simula(
+      d.r.utileSenzaPrevisti,
+      [
+        { label: "Fattura inventata", amount: 40000, flatRate: true },
+        { label: "Auto", amount: 50000, flatRate: false },
+      ],
+      d.parametri,
+      d.irapInPiu,
+      { ritenute: d.r.ritenute, inpsPagati: d.r.inpsPagati },
+    );
+    await expect
+      .element(screen.getByText(euro(s.risparmio, 0), { exact: true }).first())
       .toBeVisible();
   });
 
-  const props = {
-    finoAOggi: "Fino a oggi",
-    daGennaio: { utile: 100000, ritenute: 0 },
-    proiezione: { utile: 170000, ritenute: 0 },
-    previsti: [{ voce: "Fattura inventata di prova", resta: 10000 }],
-  };
-
-  it("shows the three simulations side by side", async () => {
-    const screen = await render(<SimulaTasse {...props} />);
+  it("keeps the flat-rate settings closed and has no field for the partners' share", async () => {
+    const screen = await monta(datiDiProva());
+    await expect.element(screen.getByText("Impostazioni")).toBeVisible();
     await expect
-      .element(screen.getByText("Fine anno, se si continua così"))
-      .toBeVisible();
-    await expect
-      .element(screen.getByText("I tuoi numeri", { exact: true }).first())
-      .toBeVisible();
-    // projection column: 91.061 of taxes on 170.000, as the agent formula
-    await expect.element(screen.getByText(/91\.061/).first()).toBeVisible();
-    // the expected invoice starts as a flat-rate piece: its taxes are in the table
-    await expect.element(screen.getByText(/2\.340/).first()).toBeVisible();
-  });
-
-  it("recomputes when a piece is added", async () => {
-    const screen = await render(<SimulaTasse {...props} previsti={[]} />);
-    await screen.getByRole("button", { name: "Aggiungi una voce" }).click();
-    await screen.getByLabelText("Importo (euro)").fill("20.000");
-    await expect
-      .element(screen.getByText(/le imposte di tutti insieme scendono di/))
-      .toBeVisible();
-  });
-
-  it("shows a message instead of the free column when the profit is not a number", async () => {
-    const screen = await render(<SimulaTasse {...props} />);
-    await screen
-      .getByLabelText("Utile fiscale di partenza (euro)")
-      .fill("tanto");
-    await expect
-      .element(screen.getByText(/Scrivi l'utile di partenza in euro/))
-      .toBeVisible();
+      .element(screen.getByLabelText("Coefficiente (%)"))
+      .not.toBeVisible();
+    expect(screen.container.textContent).not.toMatch(/Quota di Anna/);
   });
 });

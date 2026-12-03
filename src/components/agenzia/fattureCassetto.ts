@@ -146,6 +146,10 @@ const FONTE_NETTO: Record<string, string> = {
   "estratto del broker": "; estratto del broker (netto e ritenuta)",
 };
 
+/** The invoices count from November 2025, where the bank statement starts (decided on 03/12/2026): an older invoice
+ * cannot meet its payment, so it would look "to pay" when it is not. */
+export const DA_MESE = "2025-11";
+
 export const daCassetto = (f: FatturaCassetto, i: number): Fattura => {
   const stato = statoCassetto(f);
   return {

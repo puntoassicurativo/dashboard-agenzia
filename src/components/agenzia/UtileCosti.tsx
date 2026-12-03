@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 /**
  * "Utile e costi" (partners only, simplification plan of 21/11/2026, P4), in place of Contabilita' > Andamento mese.
  * On top the profit in blocks: entrato -> uscito (with percentages) -> utile -> dove è finito, and the line to the taxable
@@ -15,6 +16,7 @@ import { ErroreCaricamento } from "./ErroreCaricamento";
 import { useBloccoFiscale } from "./Fiscale";
 import { dataIt, euro } from "./formato";
 import { Pagina } from "./Lato";
+import { useRuolo } from "./accesso";
 import { ElencoCompleto, type Spiegazione, Spiegato } from "./Spiega";
 import type { FiscaleCruscotto } from "./spiegaCruscotto";
 import { Tendina } from "./Tendina";
@@ -374,8 +376,14 @@ const InAttesaPremi = ({
   );
 };
 
-export const UtileBlocchi = () => {
+export const UtileBlocchi = ({
+  incorporato = false,
+}: {
+  /** inside the Soldi page (03/12/2026): no page title, no "verso le tasse" line (the profit to tax is the page's own) */
+  incorporato?: boolean;
+}) => {
   const [parametri, setParametri] = useSearchParams();
+  const ruolo = useRuolo();
   const periodi = usePeriodiUtile();
   const scelto = parametri.get("periodo") ?? periodi.data?.[0];
   const albero = useAlberoUtile(scelto);
@@ -391,7 +399,10 @@ export const UtileBlocchi = () => {
     return (
       <div className="p-4 text-muted-foreground">
         Periodo non trovato.{" "}
-        <Link to="/utile-costi" className="text-pa-blu underline">
+        <Link
+          to={incorporato ? "/soldi" : "/utile-costi"}
+          className="text-pa-blu underline"
+        >
           Apri l'ultimo periodo
         </Link>
       </div>
@@ -417,11 +428,31 @@ export const UtileBlocchi = () => {
   const parziale = notaParziale(scelto, a, new Date());
   const primi = figliSomma(a.uscito).slice(0, 3);
 
-  return (
-    <Pagina
-      titolo="Utile e costi"
-      sotto="Entrato, uscito, utile e dove è finito. Passa sopra (o tocca) un numero per il calcolo, clic per l'elenco completo."
-    >
+  // a plain function, not a component: a component defined here would remount the page at every render
+  const avvolgi = (children: ReactNode) =>
+    incorporato ? (
+      <section
+        aria-label="Il percorso dei soldi"
+        className="flex flex-col gap-3"
+      >
+        <h2 className="text-xs font-bold uppercase tracking-wider text-pa-blu">
+          Il percorso dei soldi{" "}
+          <span className="font-normal normal-case tracking-normal text-muted-foreground">
+            entrato, uscito, utile, dove è finito
+          </span>
+        </h2>
+        {children}
+      </section>
+    ) : (
+      <Pagina
+        titolo="Utile e costi"
+        sotto="Entrato, uscito, utile e dove è finito. Passa sopra (o tocca) un numero per il calcolo, clic per l'elenco completo."
+      >
+        {children}
+      </Pagina>
+    );
+  return avvolgi(
+    <>
       <label className="flex items-center gap-2 text-sm">
         Periodo
         <select
@@ -476,60 +507,64 @@ export const UtileBlocchi = () => {
         />
       </div>
 
-      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-lg border bg-card px-3 py-2.5 text-sm tabular-nums">
-        <span className="text-muted-foreground">Verso le tasse:</span>
-        <span>
-          utile{" "}
-          <Spiegato spiega={spiegaUtile(a, periodo)}>{euro(a.utile)}</Spiegato>
-        </span>
-        <span>
-          +{" "}
-          <Spiegato spiega={spiegaNonDeducibili(a, periodo)}>
-            {euro(a.al_fisco.importo)}
-          </Spiegato>{" "}
-          costi non deducibili
-        </span>
-        {arag !== 0 && (
+      {!incorporato && (
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-lg border bg-card px-3 py-2.5 text-sm tabular-nums">
+          <span className="text-muted-foreground">Verso le tasse:</span>
+          <span>
+            utile{" "}
+            <Spiegato spiega={spiegaUtile(a, periodo)}>
+              {euro(a.utile)}
+            </Spiegato>
+          </span>
           <span>
             +{" "}
-            <Spiegato
-              spiega={{
-                titolo: "Provvigioni ARAG",
-                cosa: "Provvigioni di ARAG: arrivano una volta e non stanno in nessun mese, per questo si aggiungono solo nel totale da gennaio (come nella pagina Tasse).",
-                calcolo: [
-                  { voce: "Provvigioni ARAG", valore: arag, segno: "=" },
-                ],
-                fonte:
-                  "comunicazione di ARAG, partite inserite a mano nel giro",
-              }}
-            >
-              {euro(arag)}
+            <Spiegato spiega={spiegaNonDeducibili(a, periodo)}>
+              {euro(a.al_fisco.importo)}
             </Spiegato>{" "}
-            ARAG
+            costi non deducibili
           </span>
-        )}
-        {fiscaleNonPronto ? (
-          <span className="text-muted-foreground">
-            {fiscale.error
-              ? "= utile fiscale non disponibile: il blocco fiscale non si è caricato"
-              : "= utile fiscale: carico..."}
-          </span>
-        ) : (
-          <span className="font-semibold">
-            ={" "}
-            <Spiegato spiega={spiegaVersoFisco(a, periodo, arag)}>
-              {euro(utileFiscale(a, arag))}
-            </Spiegato>{" "}
-            utile fiscale
-          </span>
-        )}
-        <Link
-          to="/tasse/utile-fiscale"
-          className="font-medium text-pa-blu no-underline hover:underline"
-        >
-          Tasse ›
-        </Link>
-      </div>
+          {arag !== 0 && (
+            <span>
+              +{" "}
+              <Spiegato
+                spiega={{
+                  titolo: "Provvigioni ARAG",
+                  cosa: "Provvigioni di ARAG: arrivano una volta e non stanno in nessun mese, per questo si aggiungono solo nel totale da gennaio (come nel calcolo delle tasse).",
+                  calcolo: [
+                    { voce: "Provvigioni ARAG", valore: arag, segno: "=" },
+                  ],
+                  fonte:
+                    "comunicazione di ARAG, partite inserite a mano nel giro",
+                }}
+              >
+                {euro(arag)}
+              </Spiegato>{" "}
+              ARAG
+            </span>
+          )}
+          {fiscaleNonPronto ? (
+            <span className="text-muted-foreground">
+              {fiscale.error
+                ? "= utile fiscale non disponibile: il blocco fiscale non si è caricato"
+                : "= utile fiscale: carico..."}
+            </span>
+          ) : (
+            <span className="font-semibold">
+              ={" "}
+              <Spiegato spiega={spiegaVersoFisco(a, periodo, arag)}>
+                {euro(utileFiscale(a, arag))}
+              </Spiegato>{" "}
+              utile fiscale
+            </span>
+          )}
+          <Link
+            to="/controlli/utile-fiscale"
+            className="font-medium text-pa-blu no-underline hover:underline"
+          >
+            Tasse ›
+          </Link>
+        </div>
+      )}
 
       {!a.controllo.chiude && (
         <p className="rounded border border-pa-rosso bg-pa-rosso-chiaro px-3 py-2 text-sm">
@@ -538,9 +573,14 @@ export const UtileBlocchi = () => {
         </p>
       )}
 
-      {a.in_attesa_premi && a.in_attesa_premi.length > 0 && (
-        <InAttesaPremi righe={a.in_attesa_premi} totali={a.in_attesa_totali} />
-      )}
+      {ruolo.data?.controlli &&
+        a.in_attesa_premi &&
+        a.in_attesa_premi.length > 0 && (
+          <InAttesaPremi
+            righe={a.in_attesa_premi}
+            totali={a.in_attesa_totali}
+          />
+        )}
 
       {(["entrato", "uscito", "dove_finito"] as const).map((l) => (
         <Pannello
@@ -551,7 +591,7 @@ export const UtileBlocchi = () => {
           conCassetto={conCassetto}
         />
       ))}
-    </Pagina>
+    </>,
   );
 };
 

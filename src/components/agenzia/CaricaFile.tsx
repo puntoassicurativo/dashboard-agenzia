@@ -16,8 +16,7 @@ import {
   useCarica,
   useTogli,
 } from "./caricamentiDati";
-import { useBlocchi, useRighe } from "./datiLati";
-import type { DomandaStudio } from "./DomandeStudio";
+import { useRighe } from "./datiLati";
 import { ErroreCaricamento } from "./ErroreCaricamento";
 import { dataIt, mesiInLettere, nomeMese } from "./formato";
 import { Pagina } from "./Lato";
@@ -340,9 +339,6 @@ const CosaServe = ({
   caricati: Caricamento[];
 }) => {
   const sca = useRighe<Scadenza>("SCA");
-  const domande = useBlocchi<unknown, { domande: DomandaStudio[] }>(
-    "studio_domande",
-  );
   // local date, not UTC: between midnight and 1-2 a.m. a deadline of today must not turn red (review R066)
   const d = new Date();
   const oggi = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -355,9 +351,6 @@ const CosaServe = ({
     caricati.some(
       (c) => !c.scaricato && c.tipo === s.tipo && c.sotto === s.sotto,
     );
-  const aperte = (domande.data?.info?.domande ?? []).filter(
-    (d) => d.stato !== "risposta",
-  );
   return (
     <section className="rounded-lg border bg-card p-3 text-sm sm:p-4">
       <h2 className="text-base font-semibold">Cosa serve ancora</h2>
@@ -397,36 +390,11 @@ const CosaServe = ({
           </li>
         ))}
       </ul>
-      <h3 className="mt-3 font-semibold">
-        Da chiedere al commercialista ({aperte.length})
-      </h3>
-      <p className="text-xs text-muted-foreground">
-        Le domande nate controllando i conti. La risposta dello studio (mail o
-        documento) si carica qui come documento.
+      {/* 03/12/2026: the questions for the studio live in one place, Controlli > Per lo studio */}
+      <p className="mt-3 text-xs text-muted-foreground">
+        Le domande per lo studio stanno in Controlli, Per lo studio: la risposta
+        (mail o documento) si carica qui come documento.
       </p>
-      <ul>
-        {aperte.map((d) => (
-          <li
-            key={d.id}
-            className="flex flex-wrap items-start justify-between gap-2 border-t py-1.5"
-          >
-            <span className="min-w-0 flex-1">
-              <span className="font-medium">{d.tema}</span>: {d.domanda}{" "}
-              <span className="text-muted-foreground">
-                ({d.stato === "chiesta" ? "chiesta, in attesa" : "da chiedere"},
-                nata in {d.pagina})
-              </span>
-            </span>
-            <button
-              type="button"
-              className="min-h-9 rounded-md border border-pa-blu/40 px-3 py-1.5 text-xs font-medium text-pa-blu"
-              onClick={() => scegli("documenti", meseDi(new Date()))}
-            >
-              Carica la risposta
-            </button>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 };
@@ -470,7 +438,7 @@ const CaricaFileModulo = ({
   return (
     <Pagina
       titolo="Carica file"
-      sotto="Decade, estratti conto, fatture e documenti. Restano privati (solo i soci); il giro del mattino li porta sul PC del giro."
+      sotto="Decade, estratti conto, fatture e documenti. Restano privati; il giro del mattino li porta sul PC del giro."
     >
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-4">

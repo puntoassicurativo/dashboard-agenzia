@@ -1,0 +1,145 @@
+{
+  "parametri": {
+    "nuove": true,
+    "quota_socio": 0.5,
+    "aliq_irap": 0.039,
+    "aliq_addizionali": 0.025,
+    "addizionali": [
+      [28000.0, 0.0203],
+      [50000.0, 0.0398],
+      [null, 0.0403]
+    ],
+    "irpef": [
+      [28000, 0.23],
+      [50000, 0.33],
+      [null, 0.43]
+    ],
+    "inps": [
+      [56224.0, 0.2448],
+      [122295.0, 0.2548]
+    ],
+    "inps_anno": 2026
+  },
+  "casi": [
+    {
+      "utile_fiscale": 0,
+      "irap_in_piu": 4321.0,
+      "irap": 168.52,
+      "quota_socio": 0.0,
+      "inps_socio": 0.0,
+      "irpef_socio": 0.0,
+      "addizionali_socio": 0.0,
+      "tasse_socio": 0.0,
+      "tasse_due_soci": 0.0,
+      "base_irap": 4321.0
+    },
+    {
+      "utile_fiscale": 1000,
+      "irap_in_piu": 4321.0,
+      "irap": 207.52,
+      "quota_socio": 500.0,
+      "inps_socio": 122.4,
+      "irpef_socio": 86.85,
+      "addizionali_socio": 7.67,
+      "tasse_socio": 216.91,
+      "tasse_due_soci": 433.83,
+      "base_irap": 5321.0
+    },
+    {
+      "utile_fiscale": 18808,
+      "irap_in_piu": 4321.0,
+      "irap": 902.03,
+      "quota_socio": 9404.0,
+      "inps_socio": 2302.1,
+      "irpef_socio": 1633.44,
+      "addizionali_socio": 144.17,
+      "tasse_socio": 4079.7,
+      "tasse_due_soci": 8159.41,
+      "base_irap": 23129.0
+    },
+    {
+      "utile_fiscale": 50000,
+      "irap_in_piu": 4321.0,
+      "irap": 2118.52,
+      "quota_socio": 25000.0,
+      "inps_socio": 6120.0,
+      "irpef_socio": 4342.4,
+      "addizionali_socio": 383.26,
+      "tasse_socio": 10845.66,
+      "tasse_due_soci": 21691.33,
+      "base_irap": 54321.0
+    },
+    {
+      "utile_fiscale": 112448,
+      "irap_in_piu": 4321.0,
+      "irap": 4553.99,
+      "quota_socio": 56224.0,
+      "inps_socio": 13763.64,
+      "irpef_socio": 11211.92,
+      "addizionali_socio": 1143.92,
+      "tasse_socio": 26119.48,
+      "tasse_due_soci": 52238.96,
+      "base_irap": 116769.0
+    },
+    {
+      "utile_fiscale": 190000.55,
+      "irap_in_piu": 4321.0,
+      "irap": 7578.54,
+      "quota_socio": 95000.27,
+      "inps_socio": 23643.83,
+      "irpef_socio": 22883.27,
+      "addizionali_socio": 2304.66,
+      "tasse_socio": 48831.77,
+      "tasse_due_soci": 97663.53,
+      "base_irap": 194321.55
+    },
+    {
+      "utile_fiscale": 244590,
+      "irap_in_piu": 4321.0,
+      "irap": 9707.53,
+      "quota_socio": 122295.0,
+      "inps_socio": 30598.53,
+      "irpef_socio": 31629.48,
+      "addizionali_socio": 3124.37,
+      "tasse_socio": 65352.38,
+      "tasse_due_soci": 130704.76,
+      "base_irap": 248911.0
+    },
+    {
+      "utile_fiscale": 270000.55,
+      "irap_in_piu": 4321.0,
+      "irap": 10698.54,
+      "quota_socio": 135000.27,
+      "inps_socio": 30598.53,
+      "irpef_socio": 37092.75,
+      "addizionali_socio": 3636.39,
+      "tasse_socio": 71327.67,
+      "tasse_due_soci": 142655.34,
+      "base_irap": 274321.55
+    },
+    {
+      "utile_fiscale": 400000,
+      "irap_in_piu": 4321.0,
+      "irap": 15768.52,
+      "quota_socio": 200000.0,
+      "inps_socio": 30598.53,
+      "irpef_socio": 65042.63,
+      "addizionali_socio": 6255.88,
+      "tasse_socio": 101897.04,
+      "tasse_due_soci": 203794.08,
+      "base_irap": 404321.0
+    },
+    {
+      "utile_fiscale": -5000,
+      "irap_in_piu": 4321.0,
+      "irap": 0.0,
+      "quota_socio": -2500.0,
+      "inps_socio": 0.0,
+      "irpef_socio": 0.0,
+      "addizionali_socio": 0.0,
+      "tasse_socio": 0.0,
+      "tasse_due_soci": 0.0,
+      "base_irap": -679.0
+    }
+  ]
+}

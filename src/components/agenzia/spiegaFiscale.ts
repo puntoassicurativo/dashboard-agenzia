@@ -195,7 +195,7 @@ export const elencoMesiFiscale = (f: FiscaleCruscotto): Elenco => {
     nota:
       Math.abs(scarto) > 0.005
         ? `Il totale dei mesi differisce di ${numero(scarto, 2)} euro dall'utile fiscale da gennaio (${numero(f.da_gennaio.utile_fiscale, 2)}).`
-        : `Totale dei mesi = utile fiscale da ${meseSolo(f.dal)} a ${meseSolo(f.al)}. ARAG è solo nell'utile fiscale: l'utile è lo stesso della pagina Utile e costi.`,
+        : `Totale dei mesi = utile fiscale da ${meseSolo(f.dal)} a ${meseSolo(f.al)}. ARAG è solo nell'utile fiscale: l'utile è lo stesso del percorso dei soldi (pagina Soldi).`,
   };
 };
 

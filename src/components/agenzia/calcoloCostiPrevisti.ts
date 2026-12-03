@@ -5,7 +5,12 @@
  * (last run) + paid by hand; still to pay never below zero; profit = projection without the expected costs minus what
  * is still to pay; taxes with taxesLikeAgent, equal to the agent to the cent.
  */
-import { roundLikeAgent, taxesLikeAgent, type AgentTaxes } from "./tasse";
+import {
+  type AgentTaxes,
+  type ParametriTasse,
+  roundLikeAgent,
+  taxesLikeAgent,
+} from "./tasse";
 
 /** A row of the costi_previsti table. */
 export interface RigaCostoPrevisto {
@@ -52,6 +57,8 @@ export interface Ricalcolo {
   tasse: AgentTaxes;
   ritenute: number;
   inpsPagati: number;
+  /** IRAP advances of the year already paid with the company's F24 (accounting check of 03/12/2026) */
+  accontiIrap: number;
   restaDaPagare: number;
   mesiAlSaldo: number;
   daParteAlMese: number;
@@ -90,7 +97,13 @@ export const ricalcola = (
     utileSenzaPrevisti: number;
     ritenute: number;
     inpsPagati: number;
+    /** IRAP advances already paid ("acconti_irap_pagati" of the tasse row), missing = 0 */
+    accontiIrap?: number | null;
     mesiAlSaldo: number;
+    /** rates of the "fiscale" row (one formula, 03/12/2026); missing = the formula of before */
+    parametri?: ParametriTasse | null;
+    /** costs IRAP does not deduct (mortgage interest and charges of the year), from the "fiscale" row */
+    irapInPiu?: number | null;
   },
 ): Ricalcolo => {
   const voci = righe
@@ -99,9 +112,14 @@ export const ricalcola = (
     .sort(ordine);
   const totaleResta = roundLikeAgent(voci.reduce((s, v) => s + v.resta, 0));
   const utile = roundLikeAgent(base.utileSenzaPrevisti - totaleResta);
-  const tasse = taxesLikeAgent(utile);
+  const tasse = taxesLikeAgent(
+    utile,
+    base.parametri ?? undefined,
+    base.irapInPiu ?? 0,
+  );
+  const accontiIrap = base.accontiIrap ?? 0;
   const restaDaPagare = roundLikeAgent(
-    tasse.total - base.ritenute - base.inpsPagati,
+    tasse.total - base.ritenute - base.inpsPagati - accontiIrap,
   );
   const mesi = Math.max(base.mesiAlSaldo, 1);
   return {
@@ -112,6 +130,7 @@ export const ricalcola = (
     tasse,
     ritenute: base.ritenute,
     inpsPagati: base.inpsPagati,
+    accontiIrap,
     restaDaPagare,
     mesiAlSaldo: mesi,
     daParteAlMese: roundLikeAgent(restaDaPagare / mesi),
@@ -167,7 +186,7 @@ export const fiscaleAggiornato = <F extends FiscaleConPrevisti>(
         resta: v.resta,
         fonte:
           giro.find((g) => g.id === v.riga.id)?.fonte ??
-          "costo previsto scritto dai soci nella pagina Tasse",
+          "costo previsto scritto dai soci nella pagina Soldi",
       })),
     },
     utile_fiscale_con_previsti: r.utile,

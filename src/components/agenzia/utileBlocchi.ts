@@ -339,7 +339,7 @@ export const spiegaVersoFisco = (
       { voce: "Utile fiscale", valore: fiscale, segno: "=" },
     ],
     fonte:
-      "stesse quote di deducibilita' della pagina Tasse (regole in Per lo studio)",
+      "stesse quote di deducibilita' del calcolo delle tasse (regole in Controlli, Per lo studio)",
   };
 };
 
@@ -384,7 +384,7 @@ export const spiegaNonDeducibili = (
   titolo: `Costi non deducibili, ${periodo}`,
   cosa: "Spese pagate che per le tasse non contano (prelievi in contanti, rate della tombale, rata dell'auto): si sommano all'utile per arrivare all'utile fiscale.",
   fonte:
-    "stesse quote di deducibilità della pagina Tasse (regole in Per lo studio)",
+    "stesse quote di deducibilità del calcolo delle tasse (regole in Controlli, Per lo studio)",
 });
 
 /** Text under the period menu when the row does not cover the whole month (review R053). */

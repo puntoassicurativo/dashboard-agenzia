@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { getSupabaseClient } from "../atomic-crm/providers/supabase/supabase";
 import { nomi } from "./nomi";
+import type { ParametriTasse } from "./tasse";
 
 type Colonna = {
   provvigioni: number;
@@ -72,6 +73,9 @@ export type Fiscale = {
   mesi_senza_ritenuta?: string[];
   da_confermare: string[];
   ipotesi: string[];
+  /** 03/12/2026: rates of the one tax formula and the costs IRAP does not deduct (only with the new formula). */
+  parametri_tasse?: ParametriTasse;
+  irap_in_piu_anno?: number;
   /** Loans of bank B (18/11/2026): interest and charges of the year, next year from the plan. */
   mutui?: {
     da_gennaio: number;
@@ -297,8 +301,8 @@ export const AvvisoUtile = ({ f }: { f: Fiscale }) => {
             ))}
           </ul>
           <p className="text-xs text-muted-foreground">
-            {f.costi_previsti.nota} L'elenco si cambia nella pagina Tasse,
-            scheda Tasse dell'anno.
+            {f.costi_previsti.nota} L'elenco si cambia nella pagina Soldi,
+            riquadro Costi previsti.
           </p>
         </div>
       )}

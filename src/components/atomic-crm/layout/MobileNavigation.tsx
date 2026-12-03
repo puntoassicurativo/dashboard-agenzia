@@ -1,32 +1,16 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import {
-  FileText,
-  Home,
-  ListChecks,
-  MoreHorizontal,
-  Percent,
-  TrendingUp,
-  Upload,
-} from "lucide-react";
-import { useAccessoUtile } from "../../agenzia/accesso";
-import { VOCI_MENU } from "../../agenzia/MenuLato";
+import { Home, ListChecks, MoreHorizontal, Wallet } from "lucide-react";
+import { useRuolo } from "../../agenzia/accesso";
+import { vociPer } from "../../agenzia/MenuLato";
 
 const ICONE: Record<
   string,
   React.ComponentType<React.SVGProps<SVGSVGElement>>
 > = {
   "/": Home,
-  "/fatture": FileText,
-  "/utile-costi": TrendingUp,
-  "/tasse": Percent,
-  "/carica-file": Upload,
+  "/soldi": Wallet,
   "/da-fare": ListChecks,
-};
-/** Short labels: seven buttons share the width of a phone. */
-const BREVE: Record<string, string> = {
-  "/utile-costi": "Utile",
-  "/carica-file": "Carica",
 };
 import { useTranslate } from "ra-core";
 import { Link, matchPath, useLocation } from "react-router";
@@ -34,12 +18,11 @@ import { Link, matchPath, useLocation } from "react-router";
 export const MobileNavigation = () => {
   const location = useLocation();
   const translate = useTranslate();
-  const accesso = useAccessoUtile();
-  // a failed read keeps the partners' entries: the pages show the error themselves (review R014)
-  const vedeUtile = accesso.data === true || accesso.isError;
-
-  // 23/11/2026: the same entries as the side menu (MenuLato.tsx), partners' ones only for the partners
-  const voci = VOCI_MENU.filter((v) => !v.soloSoci || vedeUtile);
+  const ruolo = useRuolo();
+  // general plan of 03/12/2026: four buttons, Agenzia, Soldi, Da fare and Altro (Controlli lives inside Altro)
+  const voci = vociPer(ruolo.data, ruolo.isError).filter(
+    (v) => v.solo !== "controlli",
+  );
 
   // Check if the app is running as a PWA (standalone mode)
   const isPwa = window.matchMedia("(display-mode: standalone)").matches;
@@ -66,11 +49,11 @@ export const MobileNavigation = () => {
             key={v.to}
             href={v.to}
             Icon={ICONE[v.to] ?? Home}
-            label={BREVE[v.to] ?? v.titolo}
+            label={v.titolo}
             isActive={v.attiva(location.pathname)}
           />
         ))}
-        <SettingsButton />
+        <AltroButton />
       </div>
     </nav>
   );
@@ -91,7 +74,7 @@ const NavigationButton = ({
     asChild
     variant="ghost"
     className={cn(
-      "flex-col gap-1 h-auto py-2 px-0.5 rounded-md flex-1 min-w-0 max-w-16",
+      "flex-col gap-1 h-auto py-2 px-0.5 rounded-md flex-1 min-w-0 max-w-24",
       isActive ? "text-pa-blu font-semibold" : "text-muted-foreground",
     )}
   >
@@ -102,17 +85,19 @@ const NavigationButton = ({
   </Button>
 );
 
-// non piu' nella barra (dashboard di agenzia), lasciato esportato per non toccare il resto
-const SettingsButton = () => {
+/** "Altro": Controlli (owner), the phone instructions, the profile. */
+const AltroButton = () => {
   const location = useLocation();
-  const isActive = !!matchPath("/settings", location.pathname);
-
   return (
     <NavigationButton
-      href="/settings"
+      href="/altro"
       Icon={MoreHorizontal}
       label="Altro"
-      isActive={isActive}
+      isActive={
+        !!matchPath("/altro", location.pathname) ||
+        !!matchPath("/controlli/*", location.pathname) ||
+        location.pathname === "/controlli"
+      }
     />
   );
 };

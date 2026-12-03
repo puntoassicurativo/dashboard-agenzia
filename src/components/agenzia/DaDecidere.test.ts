@@ -34,6 +34,7 @@ describe("Da decidere", () => {
       {
         testo: "Rata vecchia",
         dove: "/da-fare?lista=scadenze",
+        per: "controlli",
         ritardo: "scadenza 01/02/2030",
       },
     ]);
@@ -60,7 +61,10 @@ describe("Da decidere", () => {
         { mese: "2030-02", righe: [attesa(5), attesa(2.25)] },
       ],
     );
-    expect(voci.map((v) => v.testo)).toEqual([
+    // check of 03/12/2026: the amount of the invoices to pay is apart, with its explanation
+    expect(
+      voci.map((v) => v.testo + (v.cifra ? ` ${v.cifra.testo}` : "")),
+    ).toEqual([
       "2 scadenze in ritardo nell'ultimo mese",
       "2 fatture da pagare, 121 €",
       "3 pagamenti del conto premi da confermare, 17 €",
@@ -69,9 +73,16 @@ describe("Da decidere", () => {
     expect(voci[0].ritardo).toBe("la più vecchia del 01/02/2030");
     expect(voci[0].dove).toBe("/da-fare?lista=scadenze");
     expect(voci[1].ritardo).toBeUndefined();
-    expect(voci[1].dove).toBe("/fatture?stato=da%20pagare");
-    // payments in two months: Utile e costi on its default period
-    expect(voci[2].dove).toBe("/utile-costi");
+    // general plan of 03/12/2026: only the invoices to pay wait for a partner; the rest goes to the owner's Controlli
+    expect(voci[1].dove).toBe("/fatture");
+    expect(voci.map((v) => v.per)).toEqual([
+      "controlli",
+      "soci",
+      "controlli",
+      "controlli",
+    ]);
+    // payments in two months: Soldi on its default period
+    expect(voci[2].dove).toBe("/soldi");
     expect(
       vociDaDecidere(
         "2030-02-10",
@@ -79,7 +90,25 @@ describe("Da decidere", () => {
         [],
         [{ mese: "2030-02", righe: [attesa(5)] }],
       )[0].dove,
-    ).toBe("/utile-costi?periodo=2030-02");
-    expect(voci[3].dove).toBe("/fatture?stato=da%20verificare");
+    ).toBe("/soldi?periodo=2030-02");
+    expect(voci[3].dove).toBe("/controlli/fatture?stato=da%20verificare");
+  });
+
+  it("a payment owed to the Agenzia delle Entrate waits for a partner", () => {
+    const voci = vociDaDecidere(
+      "2030-02-10",
+      [],
+      [],
+      [],
+      [{ scadenza: "2030-03-01", cosa: "Avviso da pagare", stato: "da fare" }],
+    );
+    expect(voci).toEqual([
+      {
+        testo: "Avviso da pagare",
+        dove: "/soldi#avvisi",
+        per: "soci",
+        ritardo: undefined,
+      },
+    ]);
   });
 });

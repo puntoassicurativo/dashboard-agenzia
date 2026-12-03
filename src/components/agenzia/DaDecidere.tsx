@@ -116,7 +116,23 @@ export const vociDaDecidere = (
   );
   if (attesa.length > 0)
     out.push({
-      testo: `${attesa.length === 1 ? "1 pagamento" : `${attesa.length} pagamenti`} del conto premi da confermare, ${euro(totale(attesa))}`,
+      testo: `${attesa.length === 1 ? "1 pagamento" : `${attesa.length} pagamenti`} del conto premi da confermare,`,
+      cifra: {
+        testo: euro(totale(attesa)),
+        spiega: {
+          titolo: "Pagamenti del conto premi da confermare",
+          cosa: "Uscite dal conto premi con una proposta di voce: entrano nei conti solo quando qualcuno sceglie la voce e la salva.",
+          calcolo: [
+            ...attesa.map((a) => ({
+              voce: `${a.chi ?? "uscita"}${a.date?.[0] ? `, ${dataIt(a.date[0])}` : ""}`,
+              valore: a.importo,
+              segno: "+" as const,
+            })),
+            { voce: "Totale", valore: totale(attesa), segno: "=" },
+          ],
+          fonte: "estratto del conto premi, uscite senza una voce confermata",
+        },
+      },
       // all in one month: that month; spread over months: the default period of Utile e costi (from January, whole
       // months), the running month shows its own ones
       dove:
@@ -128,7 +144,14 @@ export const vociDaDecidere = (
   const daVerificare = daFatture.filter((f) => f.stato === "da verificare");
   if (daVerificare.length > 0)
     out.push({
-      testo: `${fatture(daVerificare.length)} da verificare, ${euro(totale(daVerificare))}`,
+      testo: `${fatture(daVerificare.length)} da verificare,`,
+      cifra: {
+        testo: euro(totale(daVerificare)),
+        spiega: spiegaGruppo(
+          "Fatture da verificare",
+          daVerificare as unknown as Fattura[],
+        ),
+      },
       dove: "/controlli/fatture?stato=da%20verificare",
       per: "controlli",
     });

@@ -29,6 +29,9 @@ export type Ponte = {
   provvigioni_saldi?: number;
   provvigioni_fonte?: "bo" | "saldi";
   provv_bo_meno_saldi?: number;
+  /** plan v5 block 6: cost the accrual adds to the month (invoices of the month paid elsewhere or not yet; negative =
+   * an invoice of another month paid here). On both sides of the bridge, so it still closes. */
+  competenza?: number;
 };
 export type SpesaPremi = {
   chi: string;
@@ -169,6 +172,13 @@ export const PonteBanca = ({ p, mese }: { p: Ponte; mese: string }) => (
           valore={p.pna_trattenute}
         />
       )}
+      {!!p.competenza && (
+        <Riga
+          segno={p.competenza > 0 ? "-" : "+"}
+          nome="Fatture contate nel mese della fattura (competenza)"
+          valore={Math.abs(p.competenza)}
+        />
+      )}
       <Riga
         segno="="
         nome="Utile dell'agenzia"
@@ -209,6 +219,12 @@ export const PonteBanca = ({ p, mese }: { p: Ponte; mese: string }) => (
         <Riga
           nome="differenza fra le provvigioni di BO e quelle del foglio Saldi"
           valore={p.provv_bo_meno_saldi}
+        />
+      )}
+      {!!p.competenza && (
+        <Riga
+          nome="fatture contate qui ma pagate in un altro mese, o non ancora pagate"
+          valore={-p.competenza}
         />
       )}
       {p.tornato_conto_premi !== 0 && (

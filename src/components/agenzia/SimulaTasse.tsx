@@ -10,14 +10,18 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-import { euro } from "./formato";
+import { aCredito, euro, nomeResta } from "./formato";
 import { nomi } from "./nomi";
 import { type Spiegazione, Spiegato } from "./Spiega";
 import {
+  anniDopo,
   type Colonna,
+  dedottoQuestAnno,
   FORFETTARIO_DI_DEFAULT,
+  type RegoleSimula,
   simula,
   type Simulazione,
+  type TipoSpesa,
 } from "./simula";
 import { parseAmount } from "./tasse";
 import { useSalvaCosto } from "./useCostiPrevisti";
@@ -49,6 +53,10 @@ interface PezzoTesto {
   previsto: boolean;
   /** the flat-rate box was ticked or unticked by hand: renaming no longer changes it */
   manuale?: boolean;
+  /** plan v5 block 9: the type of expense (only shown with the rules of the run) */
+  tipo?: TipoSpesa;
+  /** the ready button that added it, with its note */
+  pronto?: string;
 }
 
 let prossimo = 1;
@@ -64,6 +72,116 @@ const pezzo = (
   flatRate,
   previsto,
 });
+
+/** Plan v5 block 9: the types of expense, in the order of the menu. */
+export const TIPI_SPESA: [TipoSpesa, string][] = [
+  ["normale", "Normale (tutta deducibile)"],
+  ["auto", "Auto della società (limiti degli agenti)"],
+  ["noleggio", "Noleggio auto (limiti degli agenti)"],
+  ["km", "Rimborsi chilometrici"],
+  ["forfettario", "Fattura di un forfettario"],
+];
+
+/**
+ * The ready buttons for the partners' questions (plan v5 block 9). The amounts are EXAMPLES to change, written as such
+ * on the page: no real figure here (the code is public).
+ */
+export const PRONTI: {
+  chip: string;
+  label: string;
+  amount: number;
+  tipo: TipoSpesa;
+  nota: string;
+}[] = [
+  {
+    chip: "Assumere una persona",
+    label: "Persona assunta (stipendio, contributi e TFR di un anno)",
+    amount: 30000,
+    tipo: "normale",
+    nota: "Un anno intero costa circa 1,4 volte lo stipendio lordo. Assunta a dicembre, quest'anno conta solo dicembre.",
+  },
+  {
+    chip: "Comprare un'auto",
+    label: "Auto della società (acquisto)",
+    amount: 30000,
+    tipo: "auto",
+    nota: "Per gli agenti si deduce l'80% del prezzo, contato fino a 25.822,84, in 4 anni: il primo anno metà quota, il resto negli anni dopo.",
+  },
+  {
+    chip: "Noleggiare un'auto",
+    label: "Noleggio auto (canone di un anno)",
+    amount: 9000,
+    tipo: "noleggio",
+    nota: "Per gli agenti si deduce l'80% del canone, contato fino a 5.164,57 l'anno. Carburante e manutenzione: 80%, senza tetto.",
+  },
+  {
+    chip: "Premio ai dipendenti",
+    label: "Premio ai dipendenti (lordo e contributi)",
+    amount: 3000,
+    tipo: "normale",
+    nota: "Il premio è costo intero, contributi compresi.",
+  },
+  {
+    chip: "Spesa entro il 31/12",
+    label: "Spesa fatturata entro il 31/12",
+    amount: 5000,
+    tipo: "normale",
+    nota: "Conta quest'anno se la fattura è di quest'anno (lo studio conta i costi per competenza): se la fattura arriva a gennaio, va nell'anno dopo.",
+  },
+];
+
+const tipoPezzo = (p: PezzoTesto): TipoSpesa =>
+  p.tipo ?? (p.flatRate ? "forfettario" : "normale");
+
+const percento = (v: number): string =>
+  `${String(Math.round(v * 1000) / 10).replace(".", ",")}%`;
+
+/** The deduction of one expense, with its rule (cars and rent of the agents). */
+const spiegaDedotto = (
+  label: string,
+  tipo: TipoSpesa,
+  amount: number,
+  dedotto: number,
+  r: RegoleSimula,
+): Spiegazione => {
+  const auto = tipo === "auto";
+  const tetto = auto ? r.tetto_acquisto : r.tetto_noleggio;
+  const dopo = auto ? anniDopo(amount, r) : [];
+  return {
+    titolo: `${label || "Spesa"}: dedotto quest'anno`,
+    cosa: auto
+      ? `Auto degli agenti: si deduce l'${percento(r.auto_quota)} del prezzo, contato fino a ${euro(tetto)}, il ${percento(r.ammortamento)} l'anno e la metà il primo anno.${dopo.length ? ` Negli anni dopo: ${dopo.map((x) => euro(x)).join(", ")}.` : ""}`
+      : `Noleggio delle auto degli agenti: si deduce l'${percento(r.auto_quota)} del canone dell'anno, contato fino a ${euro(tetto)}. Il resto non si deduce mai.`,
+    calcolo: [
+      { voce: auto ? "Prezzo dell'auto" : "Canone dell'anno", valore: amount },
+      ...(amount > tetto
+        ? [
+            {
+              voce: "contato fino al tetto",
+              valore: tetto,
+              segno: "=" as const,
+            },
+          ]
+        : []),
+      {
+        voce: "quota degli agenti",
+        valore: percento(r.auto_quota),
+        segno: "x",
+      },
+      ...(auto
+        ? [
+            {
+              voce: "ammortamento del primo anno (metà del 25%)",
+              valore: percento(r.ammortamento * r.primo_anno),
+              segno: "x" as const,
+            },
+          ]
+        : []),
+      { voce: "Dedotto quest'anno", valore: dedotto, segno: "=" },
+    ],
+    fonte: r.fonte,
+  };
+};
 
 type RigaTabella = [string, (c: Colonna) => number, string, Calcolo?];
 /** the lines of the calculation of one cell (check of 03/12/2026: the tooltip only repeated the value) */
@@ -210,7 +328,27 @@ const spiegaCosto = (s: Simulazione): Spiegazione => ({
   fonte: "stessa formula della pagina Soldi",
 });
 
-const Risultato = ({ s }: { s: Simulazione }) => (
+const spiegaDedottoTotale = (s: Simulazione): Spiegazione => ({
+  titolo: "Spese dedotte quest'anno",
+  cosa: "La parte delle spese che abbassa l'utile fiscale di quest'anno: le auto e i noleggi degli agenti si deducono solo in parte, il resto delle auto negli anni dopo.",
+  calcolo: [
+    ...s.perVoce.map((v) => ({
+      voce: v.label || "senza nome",
+      valore: v.dedotto,
+      segno: "+" as const,
+    })),
+    { voce: "Dedotte quest'anno", valore: s.dedotto, segno: "=" },
+  ],
+  fonte: "regole fiscali degli agenti scritte dal giro (simula_regole.py)",
+});
+
+const Risultato = ({
+  s,
+  regole,
+}: {
+  s: Simulazione;
+  regole: RegoleSimula | null;
+}) => (
   <div className="rounded-2xl border-2 border-pa-blu bg-pa-blu-chiaro p-4">
     <div className="text-sm text-pa-blu">
       {s.spese > 0
@@ -233,6 +371,20 @@ const Risultato = ({ s }: { s: Simulazione }) => (
           : la spesa costa davvero{" "}
           <Spiegato spiega={spiegaCosto(s)}>{intero(s.costoVero)}</Spiegato>
         </div>
+        {regole && (
+          <div className="mt-1 text-xs text-pa-blu">
+            {s.dedotto < s.spese && (
+              <>
+                Dedotti quest'anno{" "}
+                <Spiegato spiega={spiegaDedottoTotale(s)}>
+                  {intero(s.dedotto)}
+                </Spiegato>{" "}
+                su {intero(s.spese)}.{" "}
+              </>
+            )}
+            La spesa costa comunque: risparmiare tasse non vuol dire guadagnare.
+          </div>
+        )}
       </>
     )}
   </div>
@@ -263,6 +415,8 @@ export const SimulaTasse = ({ d }: { d: DatiSoldi }) => {
   const [inps, setInps] = useState(String(FORFETTARIO_DI_DEFAULT.inps));
   const salva = useSalvaCosto();
   const [salvato, setSalvato] = useState<number[]>([]);
+  // plan v5 block 9: types of expense and ready buttons only with the rules written by the run (switch on)
+  const regole = d.parametri.simula ?? null;
 
   const utile = altroUtile ? parseAmount(utileText) : d.r.utileSenzaPrevisti;
   const importi = pezzi.map((p) =>
@@ -288,6 +442,7 @@ export const SimulaTasse = ({ d }: { d: DatiSoldi }) => {
             label: p.label,
             amount: importi[i]!,
             flatRate: p.flatRate,
+            ...(regole ? { tipo: tipoPezzo(p) } : {}),
           })),
           d.parametri,
           d.irapInPiu,
@@ -295,22 +450,36 @@ export const SimulaTasse = ({ d }: { d: DatiSoldi }) => {
             ritenute: d.r.ritenute,
             inpsPagati: d.r.inpsPagati,
             accontiIrap: d.r.accontiIrap,
+            accontiSoci: d.r.accontiSoci,
           },
           { coefficient: f.coefficient!, tax: f.tax!, inps: f.inps! },
+          regole,
         )
       : null;
+  const pronto = (chip: string) => pezzi.find((p) => p.pronto === chip);
+  const premiPronto = (x: (typeof PRONTI)[number]) => {
+    const c = pronto(x.chip);
+    if (c) setPezzi((ps) => ps.filter((p) => p.id !== c.id));
+    else
+      setPezzi((ps) => [
+        ...ps,
+        {
+          ...pezzo(x.label, x.amount, x.tipo === "forfettario", false),
+          tipo: x.tipo,
+          pronto: x.chip,
+        },
+      ]);
+  };
   // functional updates (check of 03/12/2026): a save that ends later must not bring back the pieces of before
   const cambia = (id: number, campo: Partial<PezzoTesto>) =>
     setPezzi((ps) => ps.map((p) => (p.id === id ? { ...p, ...campo } : p)));
 
   return (
     <div className="flex flex-col gap-4 pb-16 md:pb-0">
-      {s && <Risultato s={s} />}
+      {s && <Risultato s={s} regole={regole} />}
 
       <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4">
-        <div className="text-xs font-bold uppercase tracking-wider text-pa-blu">
-          Parti da
-        </div>
+        <div className="titolo-sezione">Parti da</div>
         <div className="flex flex-wrap items-center gap-3 text-sm">
           {altroUtile ? (
             <div className="flex flex-col gap-1">
@@ -368,14 +537,46 @@ export const SimulaTasse = ({ d }: { d: DatiSoldi }) => {
           </button>
         </div>
 
-        <div className="mt-2 text-xs font-bold uppercase tracking-wider text-pa-blu">
-          Le spese da provare
-        </div>
+        <div className="mt-2 titolo-sezione">Le spese da provare</div>
+        {regole && (
+          <div className="flex flex-col gap-1">
+            <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Pronti
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {PRONTI.map((x) => {
+                const on = !!pronto(x.chip);
+                return (
+                  <button
+                    key={x.chip}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => premiPronto(x)}
+                    className={`rounded-full border px-2.5 py-0.5 text-xs sm:px-3 sm:py-1 sm:text-sm ${
+                      on
+                        ? "border-pa-blu bg-pa-blu text-white"
+                        : "border-pa-blu/40 text-pa-blu hover:bg-pa-blu-chiaro"
+                    }`}
+                  >
+                    {x.chip}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Le cifre dei pulsanti sono esempi: cambiale con quelle vere.
+            </p>
+          </div>
+        )}
         <ul className="flex flex-col gap-2">
           {pezzi.map((p) => (
             <li
               key={p.id}
-              className="grid grid-cols-[1fr_8rem] items-end gap-2 sm:grid-cols-[2fr_10rem_auto_auto]"
+              className={`grid grid-cols-[1fr_8rem] items-end gap-2 ${
+                regole
+                  ? "lg:grid-cols-[minmax(0,1fr)_10rem_18.5rem_14.5rem]"
+                  : "sm:grid-cols-[2fr_10rem_auto_auto]"
+              }`}
             >
               <div className="flex flex-col gap-1">
                 <Label htmlFor={`voce-${p.id}`} className="sr-only">
@@ -408,23 +609,55 @@ export const SimulaTasse = ({ d }: { d: DatiSoldi }) => {
                   onChange={(e) => cambia(p.id, { amount: e.target.value })}
                 />
               </div>
-              <label className="col-span-2 flex items-center gap-2 text-xs sm:col-span-1 sm:pb-2">
-                <input
-                  type="checkbox"
-                  checked={p.flatRate}
-                  onChange={(e) =>
-                    cambia(p.id, { flatRate: e.target.checked, manuale: true })
-                  }
-                />
-                fattura di un forfettario
-              </label>
-              <div className="col-span-2 flex gap-2 text-xs sm:col-span-1 sm:pb-1">
+              {regole ? (
+                <div className="col-span-2 flex flex-col gap-1 lg:col-span-1">
+                  <Label htmlFor={`tipo-${p.id}`} className="sr-only">
+                    Tipo di spesa
+                  </Label>
+                  <select
+                    id={`tipo-${p.id}`}
+                    value={tipoPezzo(p)}
+                    onChange={(e) => {
+                      const tipo = e.target.value as TipoSpesa;
+                      cambia(p.id, {
+                        tipo,
+                        flatRate: tipo === "forfettario",
+                        manuale: true,
+                      });
+                    }}
+                    className="h-9 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs"
+                  >
+                    {TIPI_SPESA.map(([v, t]) => (
+                      <option key={v} value={v}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <label className="col-span-2 flex items-center gap-2 text-xs sm:col-span-1 sm:pb-2">
+                  <input
+                    type="checkbox"
+                    checked={p.flatRate}
+                    onChange={(e) =>
+                      cambia(p.id, {
+                        flatRate: e.target.checked,
+                        manuale: true,
+                      })
+                    }
+                  />
+                  fattura di un forfettario
+                </label>
+              )}
+              <div
+                className={`col-span-2 flex gap-2 text-xs sm:pb-1 ${regole ? "lg:col-span-1 lg:justify-end" : "sm:col-span-1"}`}
+              >
                 {!p.previsto &&
                   p.label.trim() &&
                   (importi[pezzi.indexOf(p)] ?? 0) > 0 && (
                     <button
                       type="button"
-                      className="rounded border border-pa-blu px-2 py-1 text-pa-blu hover:bg-pa-blu-chiaro disabled:opacity-50"
+                      className="whitespace-nowrap rounded border border-pa-blu px-2 py-1 text-pa-blu hover:bg-pa-blu-chiaro disabled:opacity-50"
                       disabled={salva.isPending || salvato.includes(p.id)}
                       onClick={() =>
                         salva.mutate(
@@ -461,6 +694,53 @@ export const SimulaTasse = ({ d }: { d: DatiSoldi }) => {
                   Togli
                 </button>
               </div>
+              {regole &&
+                (() => {
+                  const imp = importi[pezzi.indexOf(p)] ?? 0;
+                  const tipo = tipoPezzo(p);
+                  const nota = PRONTI.find((x) => x.chip === p.pronto)?.nota;
+                  const ded =
+                    imp > 0
+                      ? dedottoQuestAnno(
+                          {
+                            label: p.label,
+                            amount: imp,
+                            flatRate: false,
+                            tipo,
+                          },
+                          regole,
+                        )
+                      : 0;
+                  const parziale =
+                    imp > 0 && (tipo === "auto" || tipo === "noleggio");
+                  if (!nota && !parziale && tipo !== "km") return null;
+                  return (
+                    <p className="col-span-full text-xs text-muted-foreground">
+                      {parziale && (
+                        <>
+                          Dedotti quest'anno{" "}
+                          <strong className="text-foreground">
+                            <Spiegato
+                              spiega={spiegaDedotto(
+                                p.label,
+                                tipo,
+                                imp,
+                                ded,
+                                regole,
+                              )}
+                            >
+                              {euro(ded)}
+                            </Spiegato>
+                          </strong>
+                          .{" "}
+                        </>
+                      )}
+                      {tipo === "km" &&
+                        "Costo intero, come deciso con i soci, se i km sono nelle tabelle ACI dell'auto usata. "}
+                      {nota && <>Cifra di esempio. {nota}</>}
+                    </p>
+                  );
+                })()}
             </li>
           ))}
         </ul>
@@ -621,10 +901,12 @@ export const SimulaTasse = ({ d }: { d: DatiSoldi }) => {
             </p>
           )}
           <p className="mt-1 text-sm text-muted-foreground">
-            Con queste spese resta da pagare{" "}
+            {aCredito(s.restaDaPagare)
+              ? "Con queste spese è a credito"
+              : "Con queste spese resta da pagare"}{" "}
             <Spiegato
               spiega={{
-                titolo: "Resta da pagare con queste spese",
+                titolo: `${nomeResta(s.restaDaPagare)} con queste spese`,
                 cosa: "Le tasse dei soci e l'IRAP con le spese, meno quello che è già stato versato: lo stesso calcolo della pagina Soldi.",
                 calcolo: [
                   { voce: "Tasse con le spese", valore: s.con.tasse.total },
@@ -648,8 +930,10 @@ export const SimulaTasse = ({ d }: { d: DatiSoldi }) => {
                       ]
                     : []),
                   {
-                    voce: "Resta da pagare",
-                    valore: s.restaDaPagare,
+                    voce: aCredito(s.restaDaPagare)
+                      ? "A credito (pagato più delle tasse)"
+                      : "Resta da pagare",
+                    valore: Math.abs(s.restaDaPagare),
                     segno: "=",
                   },
                 ],
@@ -657,7 +941,7 @@ export const SimulaTasse = ({ d }: { d: DatiSoldi }) => {
                   "riga tasse del giro del mattino; stessa formula della pagina Soldi",
               }}
             >
-              {intero(s.restaDaPagare)}
+              {intero(Math.abs(s.restaDaPagare))}
             </Spiegato>
             , tolto quello che è già pagato (ritenute, INPS fissi
             {d.r.accontiIrap ? ", acconti IRAP" : ""}): con i costi previsti è
@@ -695,7 +979,7 @@ export const SimulaTasse = ({ d }: { d: DatiSoldi }) => {
 
       {s && s.spese > 0 && (
         <div
-          className="fixed inset-x-0 bottom-14 z-40 border-t bg-pa-blu px-4 py-2 text-sm text-white md:hidden"
+          className="fixed inset-x-0 bottom-16 z-40 border-t bg-pa-blu px-4 py-2 text-sm text-white md:hidden"
           // the bottom bar of the phone is 15px taller in the home-screen app on iPhone (MobileNavigation.tsx)
           style={barraIos ? { bottom: "calc(3.5rem + 15px)" } : undefined}
         >

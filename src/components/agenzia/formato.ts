@@ -15,6 +15,21 @@ const MESI = [
   "dicembre",
 ];
 
+/** Plan v5 (05/12/2026, block 4): a "still to pay" below zero is a credit, written without the minus sign. */
+export const aCredito = (resta: number | null | undefined): boolean =>
+  resta != null && resta < -0.005;
+export const nomeResta = (
+  resta: number | null | undefined,
+  nome = "Resta da pagare",
+): string => (aCredito(resta) ? "A credito" : nome);
+export const euroResta = (
+  resta: number | null | undefined,
+  decimali = 2,
+): string =>
+  aCredito(resta)
+    ? `a credito ${euro(-(resta as number), decimali)}`
+    : euro(resta, decimali);
+
 export const euro = (v: number | null | undefined, decimali = 2): string =>
   v == null || Number.isNaN(v)
     ? "n.d."

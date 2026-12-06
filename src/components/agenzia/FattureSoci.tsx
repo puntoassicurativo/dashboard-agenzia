@@ -19,7 +19,13 @@ import {
   type Tipo,
 } from "./fattureUnite";
 import { dataIt, euro, nomeMese } from "./formato";
+import type { StatoIndietro } from "./Indietro";
 import { Pagina } from "./Lato";
+import { Esporta } from "./Esporta";
+import { elencoFatture } from "./esportaFatture";
+import { applicaSegnalate, type Segnalata } from "./segnalate";
+import { CosaMancaFile } from "./CosaMancaFile";
+import { SegnalaPagata, useSegnalate } from "./SegnalaPagata";
 import { type Spiegazione, Spiegato } from "./Spiega";
 import { spiegaGruppo } from "./spiegaFatture";
 
@@ -34,21 +40,37 @@ const somma = (r: Fattura[]): number =>
       0,
     ),
   );
+/** plan v5 (block 4): Controlli opened from this page shows "‹ Indietro" (it is a menu page, normally without it) */
+const DA_FUORI: StatoIndietro = { indietro: true };
+
 const quante = (n: number) => (n === 1 ? "1 fattura" : `${n} fatture`);
 
-/** Pure: invoices to pay and the months (newest first) from DA_MESE. */
+/** Pure: invoices to pay, those flagged paid (plan v5 block 13) and the months (newest first) from DA_MESE. */
 export const fattureSoci = (
   mesi: Record<string, { fatture?: FatturaCassetto[] }>,
-): { daPagare: Fattura[]; mesi: { mese: string; righe: Fattura[] }[] } => {
-  const tutte = Object.entries(mesi)
-    .filter(([m]) => m >= DA_MESE)
-    .flatMap(([, v]) => (v.fatture ?? []).map((f, i) => daCassetto(f, i)));
+  segnalate?: Segnalata[],
+  oggi?: Date,
+): {
+  daPagare: Fattura[];
+  segnalate: Fattura[];
+  mesi: { mese: string; righe: Fattura[] }[];
+} => {
+  const tutte = applicaSegnalate(
+    Object.entries(mesi)
+      .filter(([m]) => m >= DA_MESE)
+      .flatMap(([, v]) => (v.fatture ?? []).map((f, i) => daCassetto(f, i))),
+    segnalate,
+    oggi,
+  );
   const perMese = new Map<string, Fattura[]>();
   for (const f of tutte)
     perMese.set(f.mese, [...(perMese.get(f.mese) ?? []), f]);
   return {
     daPagare: tutte
       .filter((f) => f.stato === "da pagare")
+      .sort((a, b) => a.data.localeCompare(b.data)),
+    segnalate: tutte
+      .filter((f) => f.stato === "segnalata pagata")
       .sort((a, b) => a.data.localeCompare(b.data)),
     mesi: [...perMese.entries()]
       .sort(([a], [b]) => b.localeCompare(a))
@@ -75,13 +97,21 @@ const spiegaMese = (mese: string, righe: Fattura[]): Spiegazione => ({
   },
 });
 
-const RigaFattura = ({ f }: { f: Fattura }) => (
+const RigaFattura = ({
+  f,
+  disponibile = false,
+}: {
+  f: Fattura;
+  /** plan v5 block 13: the table of the flags is there, the button can show */
+  disponibile?: boolean;
+}) => (
   <li className="flex flex-wrap items-baseline justify-between gap-x-3 border-t py-2 text-sm">
     <span className="min-w-0 flex-1">
       <span className="font-medium">{f.fornitore}</span>{" "}
       <span className="text-muted-foreground">
         {dataIt(f.data)}, {f.dettaglio}
       </span>
+      <SegnalaPagata f={f} disponibile={disponibile} />
     </span>
     <span className="tabular-nums whitespace-nowrap">
       <Spiegato spiega={f.spiega}>{euro(f.importo)}</Spiegato>
@@ -89,9 +119,11 @@ const RigaFattura = ({ f }: { f: Fattura }) => (
         className={`ml-2 rounded px-1.5 py-0.5 text-xs ${
           f.stato === "da pagare"
             ? "bg-amber-100 text-amber-900"
-            : f.stato === "pagata"
-              ? "bg-pa-verde-chiaro text-pa-verde"
-              : "bg-muted text-muted-foreground"
+            : f.stato === "segnalata pagata"
+              ? "bg-pa-blu-chiaro text-pa-blu"
+              : f.stato === "pagata"
+                ? "bg-pa-verde-chiaro text-pa-verde-scuro"
+                : "bg-muted text-muted-foreground"
         }`}
       >
         {f.stato}
@@ -131,6 +163,7 @@ const nomeFiltro = (f: FiltroFatture): string =>
 export const FattureSoci = () => {
   const q = useBlocchi<{ fatture?: FatturaCassetto[] }, unknown>("fatture");
   const ruolo = useRuolo();
+  const lette = useSegnalate();
   const [parametri] = useSearchParams();
   const { search } = useLocation();
   const filtro = filtroDa(parametri);
@@ -141,13 +174,16 @@ export const FattureSoci = () => {
       <div className="p-4 text-muted-foreground">Carico le fatture...</div>
     );
   if (filtro.attivo && ruolo.data?.controlli)
-    return <Navigate to={`/controlli/fatture${search}`} replace />;
+    return (
+      <Navigate to={`/controlli/fatture${search}`} replace state={DA_FUORI} />
+    );
   if (q.isPending)
     return (
       <div className="p-4 text-muted-foreground">Carico le fatture...</div>
     );
   if (q.error) return <ErroreCaricamento errore={q.error} />;
-  const { daPagare, mesi } = fattureSoci(q.data?.mesi ?? {});
+  const { daPagare, segnalate, mesi } = fattureSoci(q.data?.mesi ?? {}, lette);
+  const disponibile = lette !== undefined;
   const trovate = filtro.attivo
     ? filtra(
         mesi.flatMap((m) => m.righe),
@@ -158,20 +194,30 @@ export const FattureSoci = () => {
   return (
     <Pagina
       titolo="Fatture"
+      indietro="/soldi"
+      azioni={
+        // plan v5 block 12: the invoices shown (the filtered ones when a filter is on), every column
+        <Esporta
+          titolo="Fatture"
+          filtri={
+            filtro.attivo
+              ? `filtri: ${nomeFiltro(filtro)}`
+              : `tutte le fatture dal ${nomeMese(DA_MESE)}`
+          }
+          elenco={elencoFatture(
+            filtro.attivo ? trovate : mesi.flatMap((m) => m.righe),
+          )}
+        />
+      }
       sotto={
         <>
-          Le fatture ricevute dal {nomeMese(DA_MESE)}.{" "}
-          <Link
-            to="/soldi"
-            className="text-pa-blu no-underline hover:underline"
-          >
-            ‹ Soldi
-          </Link>
+          Le fatture ricevute dal {nomeMese(DA_MESE)}.
           {ruolo.data?.controlli && (
             <>
-              {" · "}
+              {" "}
               <Link
                 to="/controlli/fatture"
+                state={DA_FUORI}
                 className="text-pa-blu no-underline hover:underline"
               >
                 Elenco completo coi controlli ›
@@ -181,6 +227,8 @@ export const FattureSoci = () => {
         </>
       }
     >
+      {/* plan v5 block 15: invoices of the drawer or statements still to come */}
+      <CosaMancaFile temi={["cassetto", "banca"]} />
       {filtro.attivo && (
         <section className="rounded-2xl border border-l-4 border-l-pa-blu bg-card p-3 shadow-sm sm:p-4">
           <h2 className="text-base font-semibold">
@@ -216,25 +264,35 @@ export const FattureSoci = () => {
         </section>
       )}
       <section className="rounded-2xl border border-l-4 border-l-amber-500 bg-card p-3 shadow-sm sm:p-4">
-        <h2 className="text-base font-semibold">
-          Da pagare{" "}
-          <span className="font-normal text-muted-foreground">
-            {daPagare.length ? (
-              <>
-                {quante(daPagare.length)},{" "}
-                <Spiegato spiega={spiegaGruppo("Fatture da pagare", daPagare)}>
-                  {euro(somma(daPagare))}
-                </Spiegato>
-              </>
-            ) : (
-              "nessuna"
-            )}
-          </span>
-        </h2>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <h2 className="text-base font-semibold">
+            Da pagare{" "}
+            <span className="font-normal text-muted-foreground">
+              {daPagare.length ? (
+                <>
+                  {quante(daPagare.length)},{" "}
+                  <Spiegato
+                    spiega={spiegaGruppo("Fatture da pagare", daPagare)}
+                  >
+                    {euro(somma(daPagare))}
+                  </Spiegato>
+                </>
+              ) : (
+                "nessuna"
+              )}
+            </span>
+          </h2>
+          {daPagare.length > 0 && (
+            <Esporta
+              titolo="Fatture da pagare"
+              elenco={elencoFatture(daPagare)}
+            />
+          )}
+        </div>
         {daPagare.length ? (
           <ul className="mt-1">
             {daPagare.map((f) => (
-              <RigaFattura key={f.chiave} f={f} />
+              <RigaFattura key={f.chiave} f={f} disponibile={disponibile} />
             ))}
           </ul>
         ) : (
@@ -242,11 +300,29 @@ export const FattureSoci = () => {
             Tutte le fatture ricevute risultano pagate.
           </p>
         )}
+        {segnalate.length > 0 && (
+          <div className="mt-3">
+            <h3 className="text-sm font-semibold">
+              Segnalate pagate, si aspetta la banca{" "}
+              <span className="font-normal text-muted-foreground">
+                {quante(segnalate.length)},{" "}
+                <Spiegato
+                  spiega={spiegaGruppo("Fatture segnalate pagate", segnalate)}
+                >
+                  {euro(somma(segnalate))}
+                </Spiegato>
+              </span>
+            </h3>
+            <ul className="mt-1">
+              {segnalate.map((f) => (
+                <RigaFattura key={f.chiave} f={f} disponibile={disponibile} />
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
       <section className="flex flex-col gap-2">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-pa-blu">
-          Mese per mese
-        </h2>
+        <h2 className="titolo-sezione">Mese per mese</h2>
         {mesi.map(({ mese, righe }) => (
           <details
             key={mese}

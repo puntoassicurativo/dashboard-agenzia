@@ -3,6 +3,7 @@
  * (agenti/cruscotto_agenzia/fiscale.py `tasse`, constants in utile.py): keep the two in sync when
  * the rates change. Everything is an estimate; the real figure comes from the accountant.
  */
+import type { RegoleSimula } from "./simula";
 export const IRAP_RATE = 0.039;
 export const INPS_RATE = 0.2448;
 export const LOCAL_SURTAX_RATE = 0.025;
@@ -113,6 +114,8 @@ export interface ParametriTasse {
   /** IRPEF surtaxes by bracket (regional plus municipal, check of 03/12/2026); without them the flat aliq_addizionali */
   addizionali?: [number | null, number][];
   addizionali_fonte?: string;
+  /** plan v5 block 9: the types of expense of Simula tasse (simula_regole.py), only with its switch on */
+  simula?: RegoleSimula;
 }
 
 export const PARAMETRI_VECCHI: ParametriTasse = {

@@ -53,7 +53,12 @@ export const TitoloOrdina = ({
         onClick={onClick}
       >
         <span>{testo}</span>
-        <span aria-hidden="true" className={cn(!attiva && "opacity-40")}>
+        {/* plan v5 block 16: on the phone the grey arrows of the unsorted columns are hidden, they pushed the last
+            column (Differenza of the commissions by line) out of the screen; the sorted column keeps its arrow */}
+        <span
+          aria-hidden="true"
+          className={cn(!attiva && "hidden opacity-40 sm:inline")}
+        >
           {attiva ? FRECCIA[attiva] : DA_ORDINARE}
         </span>
       </button>

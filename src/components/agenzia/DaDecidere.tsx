@@ -4,6 +4,7 @@
  * account to confirm from Utile e costi). Each line opens the right place. Hidden when nothing waits: on a normal day
  * the Cruscotto stays quiet. Partners only, like the Cruscotto (the blocks are protected by RLS).
  */
+import { ChevronRight } from "lucide-react";
 import { Link } from "react-router";
 
 import { useBlocchi, useRighe } from "./datiLati";
@@ -193,10 +194,7 @@ export const DaDecidere = ({
   if (voci.length === 0) return null;
   return (
     <section aria-labelledby="da-decidere" className="flex flex-col gap-1.5">
-      <h2
-        id="da-decidere"
-        className="text-xs font-bold uppercase tracking-wider text-pa-blu"
-      >
+      <h2 id="da-decidere" className="titolo-sezione">
         {per === "soci" ? "Da decidere" : "Da guardare"}{" "}
         <span className="font-normal normal-case tracking-normal text-muted-foreground">
           {per === "soci"
@@ -204,15 +202,15 @@ export const DaDecidere = ({
             : "controlli che aspettano te"}
         </span>
       </h2>
-      <ul className="overflow-hidden rounded-xl border border-amber-300 border-l-4 border-l-amber-500 bg-card text-sm">
+      <ul className="overflow-hidden rounded-2xl border bg-card px-1 text-sm sm:text-[15px]">
         {voci.map((v) => (
           <li
             key={`${v.dove}-${v.testo}`}
-            className="border-t first:border-t-0"
+            className="border-t border-border first:border-t-0 mx-3"
           >
             <Link
               to={v.dove}
-              className="flex min-h-11 items-center justify-between gap-3 px-3 py-2 text-foreground no-underline hover:bg-muted/60"
+              className="flex min-h-12 items-center justify-between gap-3 py-2.5 text-foreground no-underline hover:text-pa-blu"
             >
               <span className="min-w-0 flex-1 font-medium">
                 {v.testo}
@@ -228,9 +226,10 @@ export const DaDecidere = ({
                   </span>
                 )}
               </span>
-              <span className="text-pa-blu" aria-hidden>
-                ›
-              </span>
+              <ChevronRight
+                className="size-5 shrink-0 text-pa-blu"
+                aria-hidden
+              />
             </Link>
           </li>
         ))}

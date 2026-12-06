@@ -1,0 +1,113 @@
+{
+  "parametri": {
+    "acconti_soci_pagati": 15000.0,
+    "acconti_per_socio": [7000.0, 8000.0],
+    "stimati": [false, false],
+    "inps_fissi_pagati": 3000.0,
+    "inps_fisso_rata": 1000.0,
+    "quota_acconto_irpef": 0.5,
+    "quota_acconto_inps": 0.5,
+    "quota_acconto_comunale": 0.3,
+    "aliq_comunale": 0.008,
+    "rate_inps_anno": 4,
+    "da_pagare": [
+      {
+        "data": null,
+        "socio": 0,
+        "cosa": "2o acconto",
+        "importo": 6000.0,
+        "nota": "col ravvedimento"
+      },
+      {
+        "data": "2031-02-16",
+        "socio": null,
+        "cosa": "INPS fissi",
+        "importo": 2000.0,
+        "nota": null
+      }
+    ],
+    "letto_il": "2030-12-01"
+  },
+  "casi": [
+    {
+      "utile": 200000.0,
+      "banda": 10000.0,
+      "ritenute": 30000.0,
+      "inps": 3000.0,
+      "acconti_irap": 1500.0,
+      "acconti_soci": 15000.0,
+      "mesi": 6,
+      "anno": 2030,
+      "cascata": true,
+      "risultato": {
+        "banda": 10000.0,
+        "utile_basso": 190000.0,
+        "utile_alto": 210000.0,
+        "tasse_alte": 118075.55,
+        "resta_alto": 68575.55,
+        "esce_alto": 97426.13,
+        "da_parte_al_mese": 16237.69
+      }
+    },
+    {
+      "utile": 200000.0,
+      "banda": 10000.0,
+      "ritenute": 30000.0,
+      "inps": 3000.0,
+      "acconti_irap": 1500.0,
+      "acconti_soci": 0.0,
+      "mesi": 6,
+      "anno": 2030,
+      "cascata": false,
+      "risultato": {
+        "banda": 10000.0,
+        "utile_basso": 190000.0,
+        "utile_alto": 210000.0,
+        "tasse_alte": 118075.55,
+        "resta_alto": 83575.55,
+        "esce_alto": null,
+        "da_parte_al_mese": 13929.26
+      }
+    },
+    {
+      "utile": 120000.0,
+      "banda": 2500.5,
+      "ritenute": 60000.0,
+      "inps": 4000.0,
+      "acconti_irap": 0.0,
+      "acconti_soci": 15000.0,
+      "mesi": 7,
+      "anno": 2030,
+      "cascata": true,
+      "risultato": {
+        "banda": 2500.5,
+        "utile_basso": 117499.5,
+        "utile_alto": 122500.5,
+        "tasse_alte": 62465.07,
+        "resta_alto": -16534.93,
+        "esce_alto": -7163.35,
+        "da_parte_al_mese": 0.0
+      }
+    },
+    {
+      "utile": 90000.0,
+      "banda": 4000.0,
+      "ritenute": 80000.0,
+      "inps": 4000.0,
+      "acconti_irap": 0.0,
+      "acconti_soci": 0.0,
+      "mesi": 3,
+      "anno": 2030,
+      "cascata": false,
+      "risultato": {
+        "banda": 4000.0,
+        "utile_basso": 86000.0,
+        "utile_alto": 94000.0,
+        "tasse_alte": 46353.86,
+        "resta_alto": -37646.14,
+        "esce_alto": null,
+        "da_parte_al_mese": 0.0
+      }
+    }
+  ]
+}

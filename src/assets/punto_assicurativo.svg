@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 425 362" width="425" height="362">
+  <title>Punto Assicurativo</title>
+  <!-- P -->
+  <path fill="#1f3763" d="M111 10 H190 A80 95 0 0 1 190 200 H170 V316 H111 Z"/>
+  <!-- house with padlock -->
+  <g>
+    <rect x="119" y="17" width="8" height="16" fill="#eb6834"/>
+    <path fill="#ffdba8" d="M119 46 L142 25 L165 46 V68 H119 Z"/>
+    <path fill="#fafaf2" d="M142 25 L165 46 V68 H142 Z"/>
+    <path fill="#00acea" d="M113 46 L142 18 L142 28 L119 50 L113 50 Z"/>
+    <path fill="#0082d2" d="M142 18 L171 46 L171 50 L165 50 L142 28 Z"/>
+    <path fill="none" stroke="#9a9a9a" stroke-width="3" d="M137 55 V51 a5 5 0 0 1 10 0 V55"/>
+    <rect x="134" y="54" width="16" height="12" rx="2" fill="#f2b705"/>
+    <circle cx="142" cy="59" r="1.8" fill="#7a5a00"/><rect x="141.2" y="59" width="1.6" height="4" fill="#7a5a00"/>
+  </g>
+  <!-- A -->
+  <path fill="#3cb51c" fill-rule="evenodd" d="M214 207 H251 L278 300 H288 V316 H240 V300 H246 L242 286 H218 L214 300 H220 V316 H178 V300 H188 Z M230 230 L238 270 H222 Z"/>
+  <!-- wordmark -->
+  <text x="9" y="351" font-family="Montserrat, 'Segoe UI', Arial, sans-serif" font-weight="500" font-size="40" fill="#00b315" textLength="146" lengthAdjust="spacingAndGlyphs">PUNTO</text>
+  <text x="160" y="351" font-family="Montserrat, 'Segoe UI', Arial, sans-serif" font-weight="500" font-size="40" fill="#10006f" textLength="256" lengthAdjust="spacingAndGlyphs">ASSICURATIVO</text>
+</svg>

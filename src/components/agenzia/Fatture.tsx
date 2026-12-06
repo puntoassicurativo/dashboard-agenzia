@@ -6,6 +6,7 @@
  * 24/11/2026 (partner): the rows are the tax drawer's only; what is expected and not in the drawer yet is in "In arrivo"
  * above the list; filters by type, status, month and supplier; on the phone the withholding goes under the supplier.
  */
+import { Attesa } from "./Attesa";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
@@ -18,6 +19,9 @@ import {
 } from "./ControlloFatture";
 import { useBlocchi } from "./datiLati";
 import { DA_MESE } from "./fattureCassetto";
+import { applicaSegnalate } from "./segnalate";
+import { SegnalaPagata, useSegnalate } from "./SegnalaPagata";
+import { CosaMancaFile } from "./CosaMancaFile";
 import { ErroreCaricamento } from "./ErroreCaricamento";
 import {
   type Bolletta,
@@ -49,6 +53,8 @@ import {
 } from "./ordinaElenco";
 import { type Cella, Spiegato } from "./Spiega";
 import { TitoloOrdina } from "./TitoloOrdina";
+import { Esporta } from "./Esporta";
+import { elencoFatture, filtriFatture } from "./esportaFatture";
 
 interface Tombale {
   rate: { data: string; importo: number; stato: string }[];
@@ -95,6 +101,8 @@ const COLORE: Record<Stato, string> = {
   "importo diverso": "text-pa-rosso",
   "da arrivare": "text-muted-foreground",
   "da verificare": "text-amber-700",
+  "non verificabile": "text-muted-foreground",
+  "segnalata pagata": "text-pa-blu",
 };
 
 /** Same explanation as the amount (it already has the withholding row), with a name of its own. */
@@ -115,7 +123,14 @@ const COLONNE_FATTURE: [string, Verso, string][] = [
 const valoreFattura = (r: Fattura, colonna: number): Cella =>
   [r.data, r.fornitore, r.importo, r.ritenuta, r.pagata][colonna] ?? null;
 
-const RigaElenco = ({ r }: { r: Fattura }) => (
+const RigaElenco = ({
+  r,
+  disponibile = false,
+}: {
+  r: Fattura;
+  /** plan v5 block 13: the table of the flags is there, "Segnala pagata" can show */
+  disponibile?: boolean;
+}) => (
   <tr className="border-t align-top">
     <td className="py-1.5 pr-2 whitespace-nowrap hidden sm:table-cell">
       {dataIt(r.data)}
@@ -144,7 +159,10 @@ const RigaElenco = ({ r }: { r: Fattura }) => (
         ""
       )}
     </td>
-    <td className={`py-1.5 pl-2 text-right ${COLORE[r.stato]}`}>{r.pagata}</td>
+    <td className={`py-1.5 pl-2 text-right ${COLORE[r.stato]}`}>
+      {r.pagata}
+      <SegnalaPagata f={r} disponibile={disponibile} />
+    </td>
   </tr>
 );
 
@@ -264,6 +282,7 @@ export const Fatture = () => {
   );
   const tombale = useBlocchi<unknown, Tombale | null>("tombale");
   const controllo = useBlocchi<unknown, Controllo | null>("controllo_fatture");
+  const segnalate = useSegnalate();
   const [parametri, setParametri] = useSearchParams();
   // 02/12/2026: one order for the whole page, applied inside each month
   const [ordine, setOrdine] = useState<Ordine | null>(null);
@@ -279,8 +298,7 @@ export const Fatture = () => {
   };
 
   const qs = [sub, broker, cassetto, bollette, fisse, tombale, controllo];
-  if (qs.some((q) => q.isPending))
-    return <div className="p-4 text-muted-foreground">Carico i dati...</div>;
+  if (qs.some((q) => q.isPending)) return <Attesa />;
   const errore = qs.find((q) => q.error)?.error;
   if (errore) return <ErroreCaricamento errore={errore} />;
 
@@ -292,7 +310,10 @@ export const Fatture = () => {
     fisse: fisse.data?.info?.righe ?? [],
   });
   // general plan of 03/12/2026: the page starts in November 2025, where the bank statement starts
-  const tutte = daSempre.filter((r) => r.mese >= DA_MESE);
+  const tutte = applicaSegnalate(
+    daSempre.filter((r) => r.mese >= DA_MESE),
+    segnalate,
+  );
   const righe = filtra(tutte, { tipo, stato, mese, cerca });
   const mesi = perMese(righe);
   const tuttiMesi = [...new Set(tutte.map((r) => r.mese))].sort().reverse();
@@ -305,6 +326,8 @@ export const Fatture = () => {
         titolo="Fatture"
         sotto={`Le fatture ricevute dal cassetto fiscale, dalla più recente, più l'affitto senza fattura e gli estratti dei broker che non mandano fattura. ${tutte.length} in tutto. Passa sopra (o tocca) un importo per vedere il calcolo.`}
       >
+        {/* plan v5 block 15: invoices of the drawer or statements still to come */}
+        <CosaMancaFile temi={["cassetto", "banca"]} />
         <div className="flex flex-wrap items-center gap-3">
           <Scelta
             etichetta="Tipo"
@@ -354,6 +377,17 @@ export const Fatture = () => {
               {righe.length} di {tutte.length}
             </span>
           )}
+          {/* plan v5 block 12: the filtered invoices, month after month in the order chosen */}
+          <Esporta
+            className="ml-auto"
+            titolo="Fatture"
+            filtri={filtriFatture({ tipo, stato, mese, cerca })}
+            elenco={elencoFatture(
+              mesi.flatMap((m) =>
+                ordinaOggetti(m.righe, valoreFattura, ordine),
+              ),
+            )}
+          />
         </div>
         <Conteggi righe={righe} />
 
@@ -428,7 +462,11 @@ export const Fatture = () => {
                 </thead>
                 <tbody>
                   {ordinaOggetti(m.righe, valoreFattura, ordine).map((r) => (
-                    <RigaElenco key={r.chiave} r={r} />
+                    <RigaElenco
+                      key={r.chiave}
+                      r={r}
+                      disponibile={segnalate !== undefined}
+                    />
                   ))}
                 </tbody>
               </table>

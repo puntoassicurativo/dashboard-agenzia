@@ -11,7 +11,11 @@ import { useSearchParams } from "react-router";
 
 import { getSupabaseClient } from "../atomic-crm/providers/supabase/supabase";
 import { fiscaleAggiornato } from "./calcoloCostiPrevisti";
-import { meseDiPartenza } from "./MeseCruscotto";
+import {
+  meseDiPartenza,
+  mesiDaScegliere,
+  serveDicembrePrima,
+} from "./MeseCruscotto";
 import { useBlocchi } from "./datiLati";
 import { useBloccoFiscale } from "./Fiscale";
 import type { MeseRiepilogo } from "./MeseCruscotto";
@@ -142,6 +146,38 @@ export const useCruscotto = () =>
     },
   });
 
+/**
+ * Plan v5 (block 4): in the first days of January, the last row of the year before (its December). Read only then.
+ */
+const useRigaAnnoPrima = (riga: Riga | null | undefined) => {
+  const mesi = riga?.valori.mesi ?? [];
+  const serve = !!riga && serveDicembrePrima(mesi);
+  const anno = riga ? riga.data_dati.slice(0, 4) : "";
+  return useQuery({
+    queryKey: ["cruscotto", "anno-prima", anno],
+    enabled: serve,
+    queryFn: async () => {
+      const { data, error } = await getSupabaseClient()
+        .from("cruscotto")
+        .select("*")
+        .lt("data_dati", `${anno}-01-01`)
+        .order("data_dati", { ascending: false })
+        .limit(1);
+      if (error) throw error;
+      return (data?.[0] ?? null) as Riga | null;
+    },
+  });
+};
+
+/** Pure: the December of the row of the year before, when that row has it. */
+export const dicembreDa = (
+  riga: Riga | null | undefined,
+): MeseRiepilogo | null => {
+  const mesi = riga?.valori.mesi ?? [];
+  const ultimo = mesi[mesi.length - 1];
+  return ultimo && ultimo.mese.endsWith("-12") ? ultimo : null;
+};
+
 /** Running month built from the old fields, for rows written before the month picker (18/11/2026). */
 const meseDaRiga = (r: Riga): MeseRiepilogo => {
   const p = r.valori.provvigioni;
@@ -173,11 +209,16 @@ const calcola = (
   fiscale: BloccoFiscale,
   saldi: Record<string, { saldo_conto_premi: number | null }>,
   movimentiAvanzo: MovimentiAvanzo | null,
+  dicembrePrima: MeseRiepilogo | null = null,
 ) => {
   const v = data.valori;
   const mesiAnno = v.mesi?.length ? v.mesi : [meseDaRiga(data)];
+  // plan v5 (block 4): in the first days of January the picker starts from the December of the year before; the
+  // figures "from January" keep using mesiAnno only
+  const mesiScelta = mesiDaScegliere(mesiAnno, dicembrePrima);
   // general plan of 03/12/2026: in the first days of a month the details open on the month just closed
-  const m = mesiAnno.find((x) => x.mese === scelto) ?? meseDiPartenza(mesiAnno);
+  const m =
+    mesiScelta.find((x) => x.mese === scelto) ?? meseDiPartenza(mesiScelta);
   const anno = data.data_dati.slice(0, 4);
   const annoN = parseInt(anno, 10);
   // small charts: only real monthly series (provvigioni and incassi from the cruscotto row, saldo and utile fiscale
@@ -218,6 +259,7 @@ const calcola = (
     data,
     v,
     mesiAnno,
+    mesiScelta,
     m,
     anno,
     annoN,
@@ -245,6 +287,7 @@ export const useDatiCruscotto = () => {
     "saldi",
   );
   const avanzo = useBlocchi<unknown, MovimentiAvanzo>("avanzo");
+  const annoPrima = useRigaAnnoPrima(q.data);
   const [parametri, setParametri] = useSearchParams();
   const scelto = parametri.get("mese");
   const scegli = (mese: string) => {
@@ -267,6 +310,7 @@ export const useDatiCruscotto = () => {
         fiscaleOra,
         saldi.data?.mesi ?? {},
         avanzo.data?.info ?? null,
+        dicembreDa(annoPrima.data),
       )
     : null;
   return { q, dati, scegli, ricerca: scelto ? `?mese=${scelto}` : "" };
@@ -305,7 +349,7 @@ export const RiquadroDelta = ({
       <span
         className={`self-start rounded-full px-2.5 py-0.5 font-medium ${
           d.ytd.delta_pezzi >= 0
-            ? "bg-pa-verde-chiaro text-pa-verde"
+            ? "bg-pa-verde-chiaro text-pa-verde-scuro"
             : "bg-pa-rosso-chiaro text-pa-rosso"
         }`}
       >

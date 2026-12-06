@@ -6,6 +6,7 @@
  */
 import type { RigaCalcolo, Spiegazione } from "./Spiega";
 import { meseSolo, nomeMese, numero } from "./formato";
+import type { PerLinea, TipoPunto } from "./rinnoviPunti";
 
 export interface ContoRinnovi {
   scadenza: number;
@@ -17,6 +18,9 @@ export interface ContoRinnovi {
 export interface RinnoviMese {
   auto: ContoRinnovi;
   re: ContoRinnovi;
+  /** plan v5 block 10 (rinnovi.PER_PUNTO): [due, renewed, removed] by point of sale and by producer */
+  per_punto?: PerLinea;
+  per_produttore?: PerLinea;
 }
 
 export interface RinnoviInfo {
@@ -26,6 +30,9 @@ export interface RinnoviInfo {
   finestra_giorni: number;
   riferimento: string;
   fonte: string;
+  /** plan v5 block 10: present only with the switch on */
+  per_punto?: boolean;
+  tipi_punto?: Record<string, TipoPunto>;
 }
 
 export type LineaRinnovi = "auto" | "re" | "insieme";

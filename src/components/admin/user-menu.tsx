@@ -54,11 +54,13 @@ export function UserMenu({ children }: UserMenuProps) {
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
-            className="relative h-8 w-8 ml-2 rounded-full"
+            className="relative h-9 w-9 ml-2 rounded-full"
           >
-            <Avatar className="h-8 w-8">
+            <Avatar className="h-9 w-9">
               <AvatarImage src={identity?.avatar} role="presentation" />
-              <AvatarFallback>{identity?.fullName?.charAt(0)}</AvatarFallback>
+              <AvatarFallback className="bg-pa-blu! text-white font-bold">
+                {identity?.fullName?.charAt(0)}
+              </AvatarFallback>
             </Avatar>
           </Button>
         </DropdownMenuTrigger>

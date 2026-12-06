@@ -5,6 +5,8 @@
  * (last run) + paid by hand; still to pay never below zero; profit = projection without the expected costs minus what
  * is still to pay; taxes with taxesLikeAgent, equal to the agent to the cent.
  */
+import { type Cascata, calcolaCascata, type ParametriCascata } from "./cascata";
+import { type LatoAlto, latoAlto } from "./forchetta";
 import {
   type AgentTaxes,
   type ParametriTasse,
@@ -34,6 +36,8 @@ export interface VoceGiro {
   importo: number;
   cerca?: string | null;
   pagato_banca?: number;
+  /** plan v5 block 6: invoices of the year already counted by accrual (paid or not), only with that switch on */
+  pagato_fatture?: number;
   pagato_a_mano?: number;
   pagato: number;
   resta: number;
@@ -42,6 +46,8 @@ export interface VoceGiro {
 export interface CostoCalcolato {
   riga: RigaCostoPrevisto;
   pagatoBanca: number;
+  /** plan v5 block 6: the invoice already in the accounts (accrual), 0 with the switch off */
+  pagatoFatture: number;
   pagatoAMano: number;
   pagato: number;
   resta: number;
@@ -59,9 +65,20 @@ export interface Ricalcolo {
   inpsPagati: number;
   /** IRAP advances of the year already paid with the company's F24 (accounting check of 03/12/2026) */
   accontiIrap: number;
+  /** plan v5 block 7: the partners' advances already paid, from their F24 (0 without the waterfall) */
+  accontiSoci: number;
   restaDaPagare: number;
+  /** plan v5 (block 4): more paid than the taxes of the year: the credit, never negative (0 when there is none) */
+  aCredito: number;
   mesiAlSaldo: number;
+  /** never below zero (plan v5, block 4): a credit is not a saving. With the waterfall: what leaves by June / months */
   daParteAlMese: number;
+  /** plan v5 block 7: from the taxes to what leaves by the end of June, null without the run's parameters */
+  cascata: Cascata | null;
+  /** the year of the taxes (base.anno, else the current year) */
+  annoTasse: number;
+  /** plan v5 block 8: the high side of the band (daParteAlMese is computed on it), null without a band */
+  forchetta: LatoAlto | null;
 }
 
 const testo = (v: string | null | undefined): string =>
@@ -74,11 +91,13 @@ export const costoCalcolato = (
   const g = giro.find((x) => x.id && x.id === riga.id);
   const stessoCerca = !!g && testo(g.cerca) === testo(riga.cerca);
   const pagatoBanca = stessoCerca ? (g?.pagato_banca ?? 0) : 0;
+  const pagatoFatture = stessoCerca ? (g?.pagato_fatture ?? 0) : 0;
   const pagatoAMano = roundLikeAgent(Number(riga.pagato_a_mano ?? 0));
-  const pagato = roundLikeAgent(pagatoBanca + pagatoAMano);
+  const pagato = roundLikeAgent(pagatoBanca + pagatoFatture + pagatoAMano);
   return {
     riga,
     pagatoBanca,
+    pagatoFatture,
     pagatoAMano,
     pagato,
     resta: roundLikeAgent(Math.max(Number(riga.importo) - pagato, 0)),
@@ -104,6 +123,12 @@ export const ricalcola = (
     parametri?: ParametriTasse | null;
     /** costs IRAP does not deduct (mortgage interest and charges of the year), from the "fiscale" row */
     irapInPiu?: number | null;
+    /** plan v5 block 7: parameters of the waterfall from the "tasse" row (only with the run's switch on) */
+    cascata?: ParametriCascata | null;
+    /** the year of the taxes, for the names of the waterfall's steps */
+    anno?: number;
+    /** plan v5 block 8: how much the forecast can still move (forchetta.banda of the "fiscale" row) */
+    banda?: number | null;
   },
 ): Ricalcolo => {
   const voci = righe
@@ -118,10 +143,41 @@ export const ricalcola = (
     base.irapInPiu ?? 0,
   );
   const accontiIrap = base.accontiIrap ?? 0;
+  const accontiSoci = base.cascata?.acconti_soci_pagati ?? 0;
   const restaDaPagare = roundLikeAgent(
-    tasse.total - base.ritenute - base.inpsPagati - accontiIrap,
+    tasse.total - base.ritenute - base.inpsPagati - accontiIrap - accontiSoci,
   );
   const mesi = Math.max(base.mesiAlSaldo, 1);
+  const annoTasse = base.anno ?? new Date().getFullYear();
+  // the page never shows a negative amount to put aside (block 4), the waterfall too
+  const cascata = base.cascata
+    ? calcolaCascata(
+        tasse,
+        base.ritenute,
+        accontiIrap,
+        base.cascata,
+        mesi,
+        annoTasse,
+        true,
+      )
+    : null;
+  const daParteCentro = cascata
+    ? cascata.da_parte_al_mese
+    : roundLikeAgent(Math.max(restaDaPagare, 0) / mesi);
+  const forchetta = latoAlto({
+    utile,
+    banda: base.banda,
+    ritenute: base.ritenute,
+    inpsPagati: base.inpsPagati,
+    accontiIrap,
+    accontiSoci,
+    mesi,
+    parametri: base.parametri,
+    irapInPiu: base.irapInPiu,
+    cascata: base.cascata,
+    anno: annoTasse,
+    daParteCentro,
+  });
   return {
     voci,
     totaleResta,
@@ -131,9 +187,15 @@ export const ricalcola = (
     ritenute: base.ritenute,
     inpsPagati: base.inpsPagati,
     accontiIrap,
+    accontiSoci,
     restaDaPagare,
+    aCredito: roundLikeAgent(Math.max(-restaDaPagare, 0)),
     mesiAlSaldo: mesi,
-    daParteAlMese: roundLikeAgent(restaDaPagare / mesi),
+    // plan v5 block 8: with a band the amount to put aside is computed on its high side, "per stare tranquilli"
+    daParteAlMese: forchetta ? forchetta.daParteAlMese : daParteCentro,
+    cascata,
+    annoTasse,
+    forchetta,
   };
 };
 
@@ -181,6 +243,7 @@ export const fiscaleAggiornato = <F extends FiscaleConPrevisti>(
         importo: v.riga.importo,
         cerca: v.riga.cerca,
         pagato_banca: v.pagatoBanca,
+        ...(v.pagatoFatture ? { pagato_fatture: v.pagatoFatture } : {}),
         pagato_a_mano: v.pagatoAMano,
         pagato: v.pagato,
         resta: v.resta,

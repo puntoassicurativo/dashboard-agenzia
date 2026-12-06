@@ -19,6 +19,9 @@ import {
 } from "./ordinaElenco";
 import type { Cella } from "./Spiega";
 import { TitoloOrdina } from "./TitoloOrdina";
+import { Esportabile } from "./Esportabile";
+import { Esporta } from "./Esporta";
+import { elencoSchede } from "./esportaLati";
 
 type Meta = {
   titolo: string;
@@ -246,44 +249,50 @@ const TabellaSP = ({ titolo, righe }: { titolo: string; righe: any[] }) => {
   return (
     <div className="rounded-lg border bg-card p-4 overflow-x-auto">
       <h2 className="font-semibold mb-2">{titolo}</h2>
-      <table className="w-full text-sm tabular-nums">
-        <thead>
-          <tr className="text-muted-foreground text-left">
-            {COLONNE_SP.map(([testo, primo], i) => (
-              <TitoloOrdina
-                key={testo}
-                testo={testo}
-                colonna={i}
-                ordine={ordine}
-                destra={i > 0}
-                onClick={() => setOrdine((o) => prossimoOrdineCon(o, i, primo))}
-              />
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {mostrate.map((x: any) => (
-            <tr
-              key={x.nome}
-              className={`border-t ${x.nome === "TOTALE" ? "font-semibold" : ""}`}
-            >
-              <td className="py-1 pr-2">{x.nome}</td>
-              <td className="text-right">{numero(Math.round(x.premi))} €</td>
-              <td className="text-right">{numero(Math.round(x.sinistri))} €</td>
-              <td className="text-right">{x.n_sinistri}</td>
-              <td
-                className={`text-right ${x.sp != null && x.sp > 65 ? "text-red-700 dark:text-red-400" : ""}`}
-              >
-                {x.sp != null ? `${numero(x.sp)}%` : "n.d."}
-                {x.sp != null && x.sp > 65 ? " ⚠" : ""}
-              </td>
-              <td className="text-right text-muted-foreground">
-                {x.sp_ap != null ? `${numero(x.sp_ap)}%` : "n.d."}
-              </td>
+      <Esportabile titolo={titolo}>
+        <table className="w-full text-sm tabular-nums">
+          <thead>
+            <tr className="text-muted-foreground text-left">
+              {COLONNE_SP.map(([testo, primo], i) => (
+                <TitoloOrdina
+                  key={testo}
+                  testo={testo}
+                  colonna={i}
+                  ordine={ordine}
+                  destra={i > 0}
+                  onClick={() =>
+                    setOrdine((o) => prossimoOrdineCon(o, i, primo))
+                  }
+                />
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {mostrate.map((x: any) => (
+              <tr
+                key={x.nome}
+                className={`border-t ${x.nome === "TOTALE" ? "font-semibold" : ""}`}
+              >
+                <td className="py-1 pr-2">{x.nome}</td>
+                <td className="text-right">{numero(Math.round(x.premi))} €</td>
+                <td className="text-right">
+                  {numero(Math.round(x.sinistri))} €
+                </td>
+                <td className="text-right">{x.n_sinistri}</td>
+                <td
+                  className={`text-right ${x.sp != null && x.sp > 65 ? "text-red-700 dark:text-red-400" : ""}`}
+                >
+                  {x.sp != null ? `${numero(x.sp)}%` : "n.d."}
+                  {x.sp != null && x.sp > 65 ? " ⚠" : ""}
+                </td>
+                <td className="text-right text-muted-foreground">
+                  {x.sp_ap != null ? `${numero(x.sp_ap)}%` : "n.d."}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Esportabile>
     </div>
   );
 };
@@ -461,7 +470,9 @@ export const SezionePage = ({
             <Link to="/da-fare" className="text-sm text-muted-foreground">
               ← Da fare
             </Link>
-            <h1 className="text-xl font-semibold">{meta.titolo}</h1>
+            <h1 className="text-2xl font-extrabold tracking-tight text-pa-blu">
+              {meta.titolo}
+            </h1>
           </>
         )}
         <p className="text-sm text-muted-foreground">{meta.descrizione}</p>
@@ -530,6 +541,28 @@ export const SezionePage = ({
               placeholder="Cerca nome, polizza, targa"
               value={cerca}
               onChange={(e) => setCerca(e.target.value)}
+            />
+            {/* plan v5 block 12: the cards shown, with the filters in use */}
+            <Esporta
+              titolo={meta.titolo}
+              filtri={[
+                {
+                  da_fare: "da fare",
+                  fatti: "fatti",
+                  tutti: "tutti",
+                  spente: "non più in BO",
+                }[filtro],
+                gruppo && `gruppo ${gruppo}`,
+                cerca && `ricerca "${cerca}"`,
+              ]
+                .filter(Boolean)
+                .join(", ")}
+              datiAl={i ? dataOra(i.aggiornato_il) : undefined}
+              elenco={elencoSchede(
+                visibili,
+                meta.titoloRiga ?? "Cliente",
+                (k) => CAMPI_SOLDI.test(k),
+              )}
             />
           </div>
           {isPending && (

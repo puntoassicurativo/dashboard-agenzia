@@ -18,6 +18,7 @@ import {
   spiegaRinnovi,
   tasso,
 } from "./rinnovi";
+import { Users } from "lucide-react";
 import { Scheda } from "./SchedaCruscotto";
 import { Spiegato } from "./Spiega";
 
@@ -67,6 +68,7 @@ export const SchedaRinnovi = ({
       ricerca={ricerca}
       // general plan of 03/12/2026: the name of the question, the counting rule in the explanation
       titolo="Clienti che rinnovano"
+      icona={Users}
       valore={percento(ac)}
       grande
       spiega={(() => {
@@ -87,7 +89,7 @@ export const SchedaRinnovi = ({
           <span
             className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium sm:text-sm ${
               diff >= 0
-                ? "bg-pa-verde-chiaro text-pa-verde"
+                ? "bg-pa-verde-chiaro text-pa-verde-scuro"
                 : "bg-pa-rosso-chiaro text-pa-rosso"
             }`}
           >

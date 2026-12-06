@@ -7,6 +7,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { getSupabaseClient } from "../atomic-crm/providers/supabase/supabase";
+import type { Forchetta } from "./forchetta";
 import { nomi } from "./nomi";
 import type { ParametriTasse } from "./tasse";
 
@@ -69,6 +70,8 @@ export type Fiscale = {
   utile_fiscale_con_previsti?: number | null;
   /** positive = above the target */
   sopra_obiettivo?: number | null;
+  /** plan v5 block 8: how much the forecast can still move, measured on the year before (only with that switch on) */
+  forchetta?: Forchetta | null;
   anno_dopo_nota?: string;
   mesi_senza_ritenuta?: string[];
   da_confermare: string[];

@@ -1,3 +1,4 @@
+import { Attesa } from "./Attesa";
 import { useBlocchi } from "./datiLati";
 import { ErroreCaricamento } from "./ErroreCaricamento";
 import { dataIt, euro } from "./formato";
@@ -5,6 +6,7 @@ import { Pagina } from "./Lato";
 import { Spiegato } from "./Spiega";
 import { somma } from "./spiegaSchede";
 import { nomi } from "./nomi";
+import { Esportabile } from "./Esportabile";
 
 export interface SchedaMutuo {
   numero: string;
@@ -110,108 +112,112 @@ export const MutuiBlocco = ({ m }: { m: MutuiInfo }) => {
       </div>
 
       <div className="rounded-lg border bg-card p-4 text-sm overflow-x-auto">
-        <table className="w-full tabular-nums">
-          <thead className="text-muted-foreground text-left">
-            <tr>
-              <th className="font-normal">Mutuo</th>
-              <th className="font-normal text-right">Tasso</th>
-              <th className="font-normal text-right">Debito residuo</th>
-              <th className="font-normal text-right">Prossima rata</th>
-              <th className="font-normal text-right">Interessi {m.anno}</th>
-              <th className="font-normal text-right">Ultima rata</th>
-            </tr>
-          </thead>
-          <tbody>
-            {m.mutui.map((x) => (
-              <tr key={x.numero} className="border-t align-top">
-                <td className="py-1 pr-2">
-                  {x.nome}
-                  <span className="block text-xs text-muted-foreground">
-                    n. {x.numero}, dal {dataIt(x.stipula)}
-                  </span>
-                </td>
-                <td className="text-right">
-                  {percento(x.tasso)}
-                  {x.taeg != null && (
-                    <span className="block text-xs text-muted-foreground">
-                      TAEG {percento(x.taeg)}
-                    </span>
-                  )}
-                </td>
-                <td className="text-right">{euro(x.debito_residuo)}</td>
-                <td className="text-right">
-                  {x.prossima ? euro(x.prossima.importo) : "nessuna"}
-                  {x.prossima && (
-                    <span className="block text-xs text-muted-foreground">
-                      il {dataIt(x.prossima.scadenza)}
-                    </span>
-                  )}
-                </td>
-                <td className="text-right">{euro(x.interessi_anno)}</td>
-                <td className="text-right whitespace-nowrap">
-                  {dataIt(x.fine)}
-                  <span className="block text-xs text-muted-foreground">
-                    ancora {x.rate_mancanti} rate
-                  </span>
-                </td>
+        <Esportabile titolo="Mutui e finanziamenti">
+          <table className="w-full tabular-nums">
+            <thead className="text-muted-foreground text-left">
+              <tr>
+                <th className="font-normal">Mutuo</th>
+                <th className="font-normal text-right">Tasso</th>
+                <th className="font-normal text-right">Debito residuo</th>
+                <th className="font-normal text-right">Prossima rata</th>
+                <th className="font-normal text-right">Interessi {m.anno}</th>
+                <th className="font-normal text-right">Ultima rata</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {m.mutui.map((x) => (
+                <tr key={x.numero} className="border-t align-top">
+                  <td className="py-1 pr-2">
+                    {x.nome}
+                    <span className="block text-xs text-muted-foreground">
+                      n. {x.numero}, dal {dataIt(x.stipula)}
+                    </span>
+                  </td>
+                  <td className="text-right">
+                    {percento(x.tasso)}
+                    {x.taeg != null && (
+                      <span className="block text-xs text-muted-foreground">
+                        TAEG {percento(x.taeg)}
+                      </span>
+                    )}
+                  </td>
+                  <td className="text-right">{euro(x.debito_residuo)}</td>
+                  <td className="text-right">
+                    {x.prossima ? euro(x.prossima.importo) : "nessuna"}
+                    {x.prossima && (
+                      <span className="block text-xs text-muted-foreground">
+                        il {dataIt(x.prossima.scadenza)}
+                      </span>
+                    )}
+                  </td>
+                  <td className="text-right">{euro(x.interessi_anno)}</td>
+                  <td className="text-right whitespace-nowrap">
+                    {dataIt(x.fine)}
+                    <span className="block text-xs text-muted-foreground">
+                      ancora {x.rate_mancanti} rate
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Esportabile>
       </div>
 
       <div className="rounded-lg border bg-card p-4 text-sm overflow-x-auto">
         <h2 className="text-base font-semibold mb-2">Anno per anno</h2>
-        <table className="w-full tabular-nums">
-          <thead className="text-muted-foreground text-left">
-            <tr>
-              <th className="font-normal">Anno</th>
-              <th className="font-normal text-right">Interessi</th>
-              <th className="font-normal text-right">Oneri e spese</th>
-              <th className="font-normal text-right">Costo</th>
-              <th className="font-normal text-right">Capitale restituito</th>
-            </tr>
-          </thead>
-          <tbody>
-            {m.anni.map((a) => (
-              <tr key={a.anno} className="border-t">
-                <td className="py-1">
-                  {a.anno}
-                  <span className="block text-xs text-muted-foreground">
-                    {a.dall_estratto && a.dal_piano
-                      ? `${a.dall_estratto} rate dall'estratto, ${a.dal_piano} dal piano`
-                      : a.dall_estratto
-                        ? "dall'estratto"
-                        : "dal piano"}
-                  </span>
-                </td>
-                <td className="text-right">{euro(a.interessi)}</td>
-                <td className="text-right">{euro(a.oneri)}</td>
-                <td className="text-right font-medium">
-                  <Spiegato
-                    spiega={{
-                      titolo: `Interessi e oneri ${a.anno}`,
-                      cosa: "La parte delle rate che è un costo (la quota capitale restituisce il debito).",
-                      calcolo: [
-                        { voce: "Interessi", valore: a.interessi },
-                        { voce: "Oneri", valore: a.oneri, segno: "+" },
-                        {
-                          voce: "Costo dell'anno",
-                          valore: a.interessi + a.oneri,
-                          segno: "=",
-                        },
-                      ],
-                      fonte: "piani di ammortamento ed estratti conto",
-                    }}
-                  >
-                    {euro(a.interessi + a.oneri)}
-                  </Spiegato>
-                </td>
-                <td className="text-right">{euro(a.capitale)}</td>
+        <Esportabile titolo="Mutui, anno per anno">
+          <table className="w-full tabular-nums">
+            <thead className="text-muted-foreground text-left">
+              <tr>
+                <th className="font-normal">Anno</th>
+                <th className="font-normal text-right">Interessi</th>
+                <th className="font-normal text-right">Oneri e spese</th>
+                <th className="font-normal text-right">Costo</th>
+                <th className="font-normal text-right">Capitale restituito</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {m.anni.map((a) => (
+                <tr key={a.anno} className="border-t">
+                  <td className="py-1">
+                    {a.anno}
+                    <span className="block text-xs text-muted-foreground">
+                      {a.dall_estratto && a.dal_piano
+                        ? `${a.dall_estratto} rate dall'estratto, ${a.dal_piano} dal piano`
+                        : a.dall_estratto
+                          ? "dall'estratto"
+                          : "dal piano"}
+                    </span>
+                  </td>
+                  <td className="text-right">{euro(a.interessi)}</td>
+                  <td className="text-right">{euro(a.oneri)}</td>
+                  <td className="text-right font-medium">
+                    <Spiegato
+                      spiega={{
+                        titolo: `Interessi e oneri ${a.anno}`,
+                        cosa: "La parte delle rate che è un costo (la quota capitale restituisce il debito).",
+                        calcolo: [
+                          { voce: "Interessi", valore: a.interessi },
+                          { voce: "Oneri", valore: a.oneri, segno: "+" },
+                          {
+                            voce: "Costo dell'anno",
+                            valore: a.interessi + a.oneri,
+                            segno: "=",
+                          },
+                        ],
+                        fonte: "piani di ammortamento ed estratti conto",
+                      }}
+                    >
+                      {euro(a.interessi + a.oneri)}
+                    </Spiegato>
+                  </td>
+                  <td className="text-right">{euro(a.capitale)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Esportabile>
         <p className="mt-2 text-xs text-muted-foreground">
           Il costo (interessi e oneri) abbassa l'utile, il capitale restituito
           no.
@@ -266,8 +272,7 @@ export const MutuiBlocco = ({ m }: { m: MutuiInfo }) => {
 
 export const Mutui = () => {
   const q = useBlocchi<unknown, MutuiInfo>("mutui");
-  if (q.isPending)
-    return <div className="p-4 text-muted-foreground">Carico i dati...</div>;
+  if (q.isPending) return <Attesa />;
   if (q.error) return <ErroreCaricamento errore={q.error} />;
   const m = q.data.info;
   return (

@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { coloreMovimento } from "./coloriMovimenti";
 import { euro } from "./formato";
 import { type Ordine, ordinaRighe, prossimoOrdine } from "./ordinaElenco";
+import { Esporta } from "./Esporta";
 import { TitoloOrdina } from "./TitoloOrdina";
 
 /** One line of the calculation: "+ RE 1.234,56". The line with segno "=" is the result. */
@@ -105,7 +106,8 @@ const Calcolo = ({ righe }: { righe: RigaCalcolo[] }) => (
 const cellaElenco = (c: Cella): string =>
   typeof c === "number" ? euro(c).replace(/\s€$/, "") : cella(c);
 
-const CELLA = "py-1.5 pr-2 sm:pr-3";
+// plan v5 block 16: narrower gaps on the phone, the five columns of the commissions by line fit in 390 px
+const CELLA = "py-1.5 pr-1 sm:pr-3";
 
 export const ElencoCompleto = ({ elenco }: { elenco: Elenco }) => {
   const [ordine, setOrdine] = useState<Ordine | null>(null);
@@ -113,10 +115,23 @@ export const ElencoCompleto = ({ elenco }: { elenco: Elenco }) => {
   const righe = ordinaRighe(elenco.righe, ordine, elenco.fisse ?? 0);
   return (
     <div className="overflow-x-auto">
-      <p className="mb-1 text-xs text-muted-foreground">
-        {elenco.unita ?? "Importi in euro."}
-        {elenco.righe.length > 1 && " Clic su un'intestazione per ordinare."}
-      </p>
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">
+          {elenco.unita ?? "Importi in euro."}
+          {elenco.righe.length > 1 && " Clic su un'intestazione per ordinare."}
+        </p>
+        {/* plan v5 block 12: export the list as shown (same rows, same order) */}
+        <Esporta
+          titolo={elenco.titolo}
+          elenco={{
+            colonne: elenco.colonne,
+            righe,
+            totale: elenco.totale,
+            unita: elenco.unita,
+            nota: elenco.nota,
+          }}
+        />
+      </div>
       <table className="w-full text-xs sm:text-sm tabular-nums">
         <thead className="text-left text-muted-foreground">
           <tr>
@@ -127,6 +142,7 @@ export const ElencoCompleto = ({ elenco }: { elenco: Elenco }) => {
                 colonna={i}
                 ordine={ordine}
                 destra={i > 0}
+                className="pr-1 sm:pr-3"
                 onClick={() => setOrdine((o) => prossimoOrdine(o, i, corpo))}
               />
             ))}

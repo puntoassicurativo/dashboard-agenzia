@@ -1,3 +1,4 @@
+import { Attesa } from "./Attesa";
 import { useState } from "react";
 
 import { useBlocchi, SceltaMese } from "./datiLati";
@@ -43,8 +44,7 @@ const VOCI: [string, string][] = [
 export const Personale = () => {
   const q = useBlocchi<MesePersonale, InfoPersonale>("personale");
   const [scelto, setScelto] = useState<string | null>(null);
-  if (q.isPending)
-    return <div className="p-4 text-muted-foreground">Carico i dati...</div>;
+  if (q.isPending) return <Attesa />;
   if (q.error) return <ErroreCaricamento errore={q.error} />;
   const mesi = Object.keys(q.data.mesi).sort();
   const nota = q.data.info?.nota;

@@ -32,7 +32,7 @@ const STATO: Record<DomandaStudio["stato"], string> = {
 const COLORE: Record<DomandaStudio["stato"], string> = {
   aperta: "bg-pa-rosso-chiaro text-pa-rosso",
   chiesta: "bg-amber-100 text-amber-800",
-  risposta: "bg-pa-verde-chiaro text-pa-verde",
+  risposta: "bg-pa-verde-chiaro text-pa-verde-scuro",
 };
 const INTRO =
   "Abbiamo rilevato una serie di operazioni che vi segnaliamo per una verifica della vostra contabilità.";

@@ -11,6 +11,7 @@
  */
 import { daCassetto, daFissa } from "./fattureCassetto";
 import { dataIt, euro, nomeMese } from "./formato";
+import type { InfoSegnalata } from "./segnalate";
 import type { Cella, RigaCalcolo, Spiegazione } from "./Spiega";
 
 export interface FatturaSub {
@@ -77,7 +78,17 @@ export interface FatturaCassetto {
     descrizione?: string;
   } | null;
   /** 24/11/2026, written by the backend: final status and how it was paid */
-  stato?: "pagata" | "da pagare" | "da verificare" | "importo diverso";
+  stato?:
+    | "pagata"
+    | "da pagare"
+    | "da verificare"
+    | "importo diverso"
+    | "non verificabile"
+    | "segnalata pagata";
+  /** plan v5 block 13: the flag "Segnala pagata" as the run applied it (who, when, until when, expired) */
+  segnalata?: InfoSegnalata;
+  /** plan v5 (05/12/2026): first day of the bank statements, on an invoice dated before it ("non verificabile") */
+  estratti_dal?: string;
   pagato_con?:
     | "bonifico"
     | "addebito"
@@ -126,7 +137,9 @@ export type Stato =
   | "da pagare"
   | "importo diverso"
   | "da arrivare"
-  | "da verificare";
+  | "da verificare"
+  | "non verificabile"
+  | "segnalata pagata";
 
 export const TIPI: Record<Tipo, string> = {
   subagenti: "Subagenti",
@@ -146,8 +159,10 @@ export const TIPI_FILTRO: Tipo[] = [
 export const STATI: Stato[] = [
   "pagata",
   "da pagare",
+  "segnalata pagata",
   "da verificare",
   "importo diverso",
+  "non verificabile",
 ];
 
 export interface Fattura {
@@ -162,6 +177,9 @@ export interface Fattura {
   stato: Stato;
   pagata: string;
   spiega: Spiegazione;
+  /** plan v5 block 13: key of the drawer invoice for "Segnala pagata" (supplier|number|date); none for brokers */
+  segnala?: string;
+  segnalata?: InfoSegnalata;
 }
 
 /** Sub-agents are paid 80% of their commissions; everyone else in sub_fatture is a collaborator (field of the run). */
@@ -514,6 +532,10 @@ const COSA_STATO: Record<Stato, string> = {
   "da verificare":
     "Fatture di cui il pagamento non si trova: senza netto (solo l'elenco del cassetto), carta con l'addebito non ancora nell'estratto, o un'uscita con un'altra descrizione.",
   "da arrivare": "Fatture attese che il cassetto fiscale non ha ancora.",
+  "non verificabile":
+    "Fatture più vecchie dell'inizio degli estratti conto: il pagamento può essere uscito prima del primo estratto, quindi non si può controllare. Non sono fra le da pagare.",
+  "segnalata pagata":
+    "Fatture che un socio ha segnalato pagate dalla dashboard prima che il pagamento arrivi negli estratti conto: per 15 giorni non sono fra le da pagare. Se la banca non le mostra entro 15 giorni tornano da pagare con un avviso.",
 };
 
 /** 24/11/2026: how many invoices per status and for how much, each count with its list. */

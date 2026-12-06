@@ -49,7 +49,7 @@ export const Variazione = ({
     <span
       className={`self-start rounded-full px-2.5 py-0.5 font-medium ${
         su
-          ? "bg-pa-verde-chiaro text-pa-verde"
+          ? "bg-pa-verde-chiaro text-pa-verde-scuro"
           : "bg-pa-rosso-chiaro text-pa-rosso"
       }`}
     >

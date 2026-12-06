@@ -9,6 +9,7 @@ import type { Fattura } from "./fattureUnite";
 import { dataIt, euro, nomeMese } from "./formato";
 import { type Spiegazione, Spiegato } from "./Spiega";
 import { conto, nomi } from "./nomi";
+import { Esportabile } from "./Esportabile";
 
 export interface VoceControllo {
   voce: string;
@@ -150,53 +151,59 @@ export const ControlloFatture = ({
       </label>
       {m && (
         <div className="overflow-x-auto">
-          <table className="mt-2 w-full tabular-nums">
-            <thead className="text-left text-muted-foreground">
-              <tr>
-                <th className="py-1 font-normal">Voce</th>
-                <th className="py-1 pl-2 text-right font-normal">Fatture</th>
-                <th className="py-1 pl-2 text-right font-normal">Uscite</th>
-                <th className="py-1 pl-2 text-right font-normal">Differenza</th>
-              </tr>
-            </thead>
-            <tbody>
-              {m.voci.map((v) => {
-                const s = spiegaVoce(m.mese, v);
-                return (
-                  <tr key={v.voce} className="border-t align-top">
-                    <td className="py-1">{v.voce}</td>
-                    <td className={CELLA}>
-                      <Spiegato spiega={s}>{euro(v.fatture)}</Spiegato>
-                    </td>
-                    <td className={CELLA}>
-                      <Spiegato spiega={s}>{euro(v.uscite)}</Spiegato>
-                    </td>
-                    <td
-                      className={`${CELLA} ${Math.abs(v.differenza) >= 1 ? "text-amber-700" : ""}`}
-                    >
-                      <Spiegato spiega={s}>{euro(v.differenza)}</Spiegato>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-            <tfoot>
-              <tr className="border-t-2 border-foreground font-semibold">
-                <td className="py-1">Totale del mese</td>
-                <td className={CELLA}>
-                  <Spiegato spiega={spiegaMese(m)}>{euro(m.fatture)}</Spiegato>
-                </td>
-                <td className={CELLA}>
-                  <Spiegato spiega={spiegaMese(m)}>{euro(m.uscite)}</Spiegato>
-                </td>
-                <td className={CELLA}>
-                  <Spiegato spiega={spiegaMese(m)}>
-                    {euro(tondo(m.fatture - m.uscite))}
-                  </Spiegato>
-                </td>
-              </tr>
-            </tfoot>
-          </table>
+          <Esportabile titolo={`Controllo fatture e uscite, ${nomeMese(mese)}`}>
+            <table className="mt-2 w-full tabular-nums">
+              <thead className="text-left text-muted-foreground">
+                <tr>
+                  <th className="py-1 font-normal">Voce</th>
+                  <th className="py-1 pl-2 text-right font-normal">Fatture</th>
+                  <th className="py-1 pl-2 text-right font-normal">Uscite</th>
+                  <th className="py-1 pl-2 text-right font-normal">
+                    Differenza
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {m.voci.map((v) => {
+                  const s = spiegaVoce(m.mese, v);
+                  return (
+                    <tr key={v.voce} className="border-t align-top">
+                      <td className="py-1">{v.voce}</td>
+                      <td className={CELLA}>
+                        <Spiegato spiega={s}>{euro(v.fatture)}</Spiegato>
+                      </td>
+                      <td className={CELLA}>
+                        <Spiegato spiega={s}>{euro(v.uscite)}</Spiegato>
+                      </td>
+                      <td
+                        className={`${CELLA} ${Math.abs(v.differenza) >= 1 ? "text-amber-700" : ""}`}
+                      >
+                        <Spiegato spiega={s}>{euro(v.differenza)}</Spiegato>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                <tr className="border-t-2 border-foreground font-semibold">
+                  <td className="py-1">Totale del mese</td>
+                  <td className={CELLA}>
+                    <Spiegato spiega={spiegaMese(m)}>
+                      {euro(m.fatture)}
+                    </Spiegato>
+                  </td>
+                  <td className={CELLA}>
+                    <Spiegato spiega={spiegaMese(m)}>{euro(m.uscite)}</Spiegato>
+                  </td>
+                  <td className={CELLA}>
+                    <Spiegato spiega={spiegaMese(m)}>
+                      {euro(tondo(m.fatture - m.uscite))}
+                    </Spiegato>
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </Esportabile>
         </div>
       )}
       <div className="mt-4">

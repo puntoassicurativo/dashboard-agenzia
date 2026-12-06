@@ -37,6 +37,10 @@
   --color-pa-blu-chiaro: var(--pa-blu-chiaro);
   --color-pa-verde: var(--pa-verde);
   --color-pa-verde-chiaro: var(--pa-verde-chiaro);
+  --color-pa-verde-scuro: var(--pa-verde-scuro);
+  --color-pa-ambra: var(--pa-ambra);
+  --color-pa-ambra-chiaro: var(--pa-ambra-chiaro);
+  --shadow-pa: var(--pa-ombra);
   --color-pa-rosso: var(--pa-rosso);
   --color-pa-rosso-chiaro: var(--pa-rosso-chiaro);
   --color-sidebar: var(--sidebar);
@@ -51,15 +55,21 @@
 
 :root {
   /* Style 2 "Punto Assicurativo" (chosen by the partners on 18/11/2026): colours of the logo. Change them here only. */
-  --pa-blu: #1f3864;
-  --pa-blu-chiaro: #e8edf5;
-  --pa-verde: #3aa619;
-  --pa-verde-chiaro: #e6f4e0;
+  /* Plan v5 block 2 (05/12/2026): exact logo colours (vector logo) and the shadow that replaces the card borders. */
+  --pa-blu: #1f3763;
+  --pa-blu-chiaro: #eaf0f8;
+  --pa-verde: #3cb51c;
+  --pa-verde-scuro: #23820b;
+  --pa-verde-chiaro: #e8f6e2;
+  --pa-ambra: #a86400;
+  --pa-ambra-chiaro: #fff3dc;
+  --pa-ombra:
+    0 1px 2px rgba(16, 24, 40, 0.05), 0 6px 16px rgba(16, 24, 40, 0.06);
   --pa-rosso: #c62828;
   --pa-rosso-chiaro: #fdeaea;
   --radius: 0.75rem;
-  --background: #f4f6fa;
-  --foreground: #1b2433;
+  --background: #f3f6fa;
+  --foreground: #152033;
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
@@ -69,11 +79,11 @@
   --secondary: #ffffff;
   --secondary-foreground: var(--pa-blu);
   --muted: #eef1f6;
-  --muted-foreground: #5b6575;
+  --muted-foreground: #64748b;
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: #e1e6ee;
+  --border: #e7ecf3;
   --input: #d6dce6;
   --ring: oklch(0.708 0 0);
   --chart-1: oklch(0.646 0.222 41.116);
@@ -208,5 +218,170 @@ body {
 @media (max-width: 767px) {
   html {
     overscroll-behavior-y: none;
+  }
+}
+
+/*
+ * Plan v5 block 2 (05/12/2026), shared look of every page. In the components layer, so a utility on the element
+ * (for example a coloured left line border-l-pa-blu) still wins.
+ */
+@layer components {
+  /* Cards: a soft shadow instead of the grey border (white card on the light grey page). */
+  .bg-card.border,
+  .bg-card.border-2:not([class*="border-pa-"]) {
+    border-color: transparent;
+    box-shadow: var(--pa-ombra);
+  }
+  /* Section titles: small capitals in blue with the green mark of the logo in front. */
+  .titolo-sezione {
+    font-size: 0.72rem;
+    line-height: 1.4;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--pa-blu);
+  }
+  .titolo-sezione::before {
+    content: "";
+    display: inline-block;
+    width: 3px;
+    height: 0.85rem;
+    margin-right: 0.5rem;
+    border-radius: 2px;
+    background: var(--pa-verde);
+    vertical-align: -0.12rem;
+  }
+  /* Amounts: same width digits so the columns line up. */
+  .num {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+}
+
+/*
+ * Plan v5 block 12: printed sheets (Esporta > PDF da stampare, PDF della pagina). On screen the sheet is never seen;
+ * while html has "stampa-foglio" it is the only thing on paper. Page number and agency line in the page margins.
+ */
+.foglio-stampa {
+  display: none;
+}
+@page {
+  size: A4;
+  margin: 14mm 12mm 16mm;
+  @bottom-left {
+    content: "Punto Assicurativo · dashboard dell'agenzia";
+    font-size: 8.5pt;
+    color: #94a3b8;
+  }
+  @bottom-right {
+    content: "pagina " counter(page) " di " counter(pages);
+    font-size: 8.5pt;
+    color: #94a3b8;
+  }
+}
+/* wide lists (more than 6 columns) on a landscape sheet */
+@page largo {
+  size: A4 landscape;
+}
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  html.stampa-foglio body > *:not(.foglio-stampa) {
+    display: none !important;
+  }
+  html.stampa-foglio body {
+    overflow: visible !important;
+    height: auto !important;
+    pointer-events: auto !important;
+  }
+  html.stampa-foglio .foglio-largo {
+    page: largo;
+  }
+  html.stampa-foglio .foglio-stampa {
+    display: block;
+    font-family: "Inter Variable", "Segoe UI", system-ui, sans-serif;
+    color: #152033;
+    font-size: 10pt;
+  }
+  .testa-stampa {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 3px solid var(--pa-verde);
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+  }
+  .testa-stampa img {
+    height: 54px;
+    width: auto;
+  }
+  .testa-stampa-testo {
+    text-align: right;
+    color: #64748b;
+    font-size: 9.5pt;
+  }
+  .testa-stampa-titolo {
+    font-size: 15pt;
+    font-weight: 800;
+    color: var(--pa-blu);
+  }
+  .foglio-unita {
+    color: #64748b;
+    font-size: 8.5pt;
+    margin: 0 0 4px;
+  }
+  .foglio-stampa > table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+    font-size: 8.5pt;
+    line-height: 1.3;
+  }
+  .foglio-stampa > table th {
+    text-align: left;
+    font-weight: 600;
+    color: #64748b;
+    font-size: 7.5pt;
+    border-bottom: 1px solid #cbd5e1;
+    padding: 4px 6px;
+  }
+  .foglio-stampa > table td {
+    border-bottom: 1px solid #e5eaf1;
+    padding: 2px 5px;
+    vertical-align: top;
+  }
+  .foglio-stampa > table tr {
+    break-inside: avoid;
+  }
+  .foglio-stampa > table .riga-totale td {
+    border-top: 2px solid #152033;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .foglio-stampa .a-destra {
+    text-align: right;
+    white-space: nowrap;
+  }
+  /* the copied page: cards keep their look, nothing scrolls or sticks, charts fit the sheet */
+  .foglio-pagina [class*="overflow-"] {
+    overflow: visible !important;
+  }
+  .foglio-pagina .sticky,
+  .foglio-pagina .fixed {
+    position: static !important;
+  }
+  .foglio-pagina svg {
+    max-width: 100%;
+  }
+  /* only the small cards stay whole (a big section that cannot fit would leave half a page blank) */
+  .foglio-pagina .grid > * {
+    break-inside: avoid;
   }
 }

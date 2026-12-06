@@ -3,6 +3,7 @@
  * /cruscotto/<voce>: the full tile with every number explained, then the lists behind it written out (no need to click)
  * and the charts and tables that used to sit at the bottom of the main page.
  */
+import { Attesa } from "./Attesa";
 import { type ReactNode, useState } from "react";
 import { Link, useParams } from "react-router";
 
@@ -19,6 +20,7 @@ import {
 import { Testata } from "./CruscottoSemplice";
 import { useBlocchi } from "./datiLati";
 import { ErroreCaricamento } from "./ErroreCaricamento";
+import { Indietro } from "./Indietro";
 import { FiscaleSezione } from "./Fiscale";
 import {
   ConfrontoMesi,
@@ -27,6 +29,7 @@ import {
 } from "./MeseCruscotto";
 import { MovimentiConto } from "./MovimentiConto";
 import { RiquadroArea } from "./RiquadriVita";
+import { ProvvPerPunto } from "./ProvvPerPunto";
 import { RinnoviDettaglio } from "./RinnoviDettaglio";
 import { Sezione } from "./Sezione";
 import { type Elenco, ElencoCompleto } from "./Spiega";
@@ -73,6 +76,8 @@ const Provvigioni = ({ p }: { p: DatiCruscotto }) => {
   return (
     <>
       <RiquadroProvvigioniMese m={p.m} serie={p.serieProvv} />
+      {/* plan v5 block 11: by point of sale, only with provv_punti.ACCESO in the run */}
+      <ProvvPerPunto />
       <Lista elenco={spiegaProvv(p.m).elenco} />
       {p.mesiAnno.length > 1 && (
         <section className="flex flex-col gap-2">
@@ -210,8 +215,7 @@ const DeltaPagina = ({ p }: { p: DatiCruscotto }) => (
 export const CruscottoDettaglio = () => {
   const { voce = "" } = useParams();
   const { q, dati, scegli, ricerca } = useDatiCruscotto();
-  if (q.isPending)
-    return <div className="p-4 text-muted-foreground">Carico i dati...</div>;
+  if (q.isPending) return <Attesa />;
   if (q.error) return <ErroreCaricamento errore={q.error} />;
   if (!dati)
     return (
@@ -231,19 +235,15 @@ export const CruscottoDettaglio = () => {
     rinnovi: <RinnoviDettaglio />,
   };
   return (
-    <div className="flex flex-col gap-4 max-w-6xl mx-auto w-full px-4 pt-4 pb-28 md:px-0 md:pt-0 md:pb-8">
+    <div
+      className="flex flex-col gap-4 max-w-6xl mx-auto w-full px-4 pt-4 pb-28 md:px-0 md:pt-0 md:pb-8"
+      data-pagina
+    >
       <Testata
         p={dati}
         scegli={scegli}
         titolo={titolo ?? "Agenzia"}
-        sinistra={
-          <Link
-            to={`/${ricerca}`}
-            className="self-start text-sm font-medium text-pa-blu no-underline hover:underline"
-          >
-            ‹ Cruscotto
-          </Link>
-        }
+        sinistra={<Indietro poi={`/${ricerca}`} />}
       />
       {corpo[voce] ?? (
         <p className="text-muted-foreground">
@@ -262,8 +262,7 @@ export const CruscottoDettaglio = () => {
 /** 23/11/2026: the same taxable-profit detail, inside the Tasse page (no month picker: it covers the year). */
 export const UtileFiscaleSolo = () => {
   const { q, dati } = useDatiCruscotto();
-  if (q.isPending)
-    return <div className="p-4 text-muted-foreground">Carico i dati...</div>;
+  if (q.isPending) return <Attesa />;
   if (q.error) return <ErroreCaricamento errore={q.error} />;
   if (!dati)
     return (
@@ -273,7 +272,9 @@ export const UtileFiscaleSolo = () => {
     );
   return (
     <div className="flex flex-col gap-4 max-w-6xl mx-auto w-full px-4 pb-28 md:px-0 md:pb-8">
-      <h1 className="text-xl font-semibold">Utile fiscale previsto</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight text-pa-blu">
+        Utile fiscale previsto
+      </h1>
       <UtileFiscale p={dati} />
       <Sezione
         id="tasse.calcolo-esteso"

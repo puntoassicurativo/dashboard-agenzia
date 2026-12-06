@@ -1,6 +1,6 @@
 import { CRM } from "@/components/atomic-crm/root/CRM";
 import { Inizio } from "@/components/agenzia/Indirizzi";
-import logo from "@/assets/punto_assicurativo.png";
+import logo from "@/assets/punto_assicurativo.svg";
 
 /**
  * Agency dashboard of Punto Assicurativo, built on Atomic CRM v1.6.1. The home page is the simple Cruscotto for the

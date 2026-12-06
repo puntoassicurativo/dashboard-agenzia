@@ -22,13 +22,11 @@ export const spiegaGruppo = (
   titolo,
   cosa: "Somma delle fatture dell'elenco (note di credito escluse), dal cassetto fiscale.",
   calcolo: [
-    ...righe
-      .slice(0, 8)
-      .map((r) => ({
-        voce: `${r.fornitore}, ${dataIt(r.data)}`,
-        valore: r.importo ?? 0,
-        segno: "+" as const,
-      })),
+    ...righe.slice(0, 8).map((r) => ({
+      voce: `${r.fornitore}, ${dataIt(r.data)}`,
+      valore: r.importo ?? 0,
+      segno: "+" as const,
+    })),
     ...(righe.length > 8
       ? [
           {

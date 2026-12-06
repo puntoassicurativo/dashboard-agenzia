@@ -3,9 +3,11 @@
  * Moved out of CostiPrevisti.tsx on 03/12/2026 (general plan, phase 2) so all the pages explain the same figures alike.
  */
 import type { CostoCalcolato, Ricalcolo } from "./calcoloCostiPrevisti";
+import type { Cascata } from "./cascata";
 import { euro } from "./formato";
 import { nomi } from "./nomi";
 import type { RigaCalcolo, Spiegazione } from "./Spiega";
+import { spiegaDaParteAlto } from "./spiegaForchetta";
 import { PARAMETRI_VECCHI, type ParametriTasse } from "./tasse";
 
 const FONTE_TABELLA =
@@ -38,6 +40,16 @@ export const spiegaVoce = (v: CostoCalcolato): Spiegazione => ({
   calcolo: [
     { voce: "Importo previsto", valore: v.riga.importo },
     { voce: "Pagato in banca", valore: v.pagatoBanca, segno: "-" },
+    // plan v5 block 6: an invoice that arrived is already a cost of the year (accrual), paid or not
+    ...(v.pagatoFatture
+      ? [
+          {
+            voce: "Fattura arrivata, già nei costi (competenza)",
+            valore: v.pagatoFatture,
+            segno: "-" as const,
+          },
+        ]
+      : []),
     { voce: "Pagato segnato a mano", valore: v.pagatoAMano, segno: "-" },
     { voce: "Resta da pagare (mai sotto zero)", valore: v.resta, segno: "=" },
   ],
@@ -159,8 +171,10 @@ export const spiegaIrap = (
 });
 
 export const spiegaResta = (r: Ricalcolo): Spiegazione => ({
-  titolo: "Resta da pagare (stima)",
-  cosa: "Tasse dell'anno meno quello che è già stato versato.",
+  titolo: r.aCredito ? "A credito (stima)" : "Resta da pagare (stima)",
+  cosa: r.aCredito
+    ? "Tasse dell'anno meno quello che è già stato versato: si è versato di più, la differenza è a credito. Si recupera con la dichiarazione (la cifra vera la dà lo studio)."
+    : "Tasse dell'anno meno quello che è già stato versato.",
   calcolo: [
     { voce: "Tasse dell'anno", valore: r.tasse.total },
     { voce: "Ritenute già trattenute", valore: r.ritenute, segno: "-" },
@@ -174,16 +188,57 @@ export const spiegaResta = (r: Ricalcolo): Spiegazione => ({
           },
         ]
       : []),
-    { voce: "Resta da pagare", valore: r.restaDaPagare, segno: "=" },
+    ...(r.accontiSoci
+      ? [
+          {
+            voce: "Acconti dei soci già pagati (F24)",
+            valore: r.accontiSoci,
+            segno: "-" as const,
+          },
+        ]
+      : []),
+    r.aCredito
+      ? {
+          voce: "A credito (pagato più delle tasse)",
+          valore: r.aCredito,
+          segno: "=",
+        }
+      : { voce: "Resta da pagare", valore: r.restaDaPagare, segno: "=" },
   ],
   fonte: "ritenute e INPS dalla riga tasse del giro del mattino",
 });
 
-export const spiegaDaParte = (r: Ricalcolo): Spiegazione => ({
+/** Amount to put aside every month with the waterfall: what leaves by June divided by the months left. */
+export const spiegaDaParteCascata = (
+  c: Cascata,
+  anno: number,
+): Spiegazione => ({
   titolo: "Da mettere da parte ogni mese (stima)",
-  cosa: "Quello che resta da pagare diviso i mesi che mancano al saldo di fine giugno.",
+  cosa: `Quello che esce entro il 30 giugno ${anno + 1} diviso i mesi che mancano. Non scende mai sotto zero.`,
   calcolo: [
-    { voce: "Resta da pagare", valore: r.restaDaPagare },
+    { voce: "Esce entro giugno", valore: Math.max(c.esce_entro_giugno, 0) },
+    { voce: "mesi", valore: String(c.mesi), segno: ":" },
+    { voce: "Al mese", valore: c.da_parte_al_mese, segno: "=" },
+  ],
+  fonte: "riga tasse del giro del mattino",
+});
+
+export const spiegaDaParte = (r: Ricalcolo): Spiegazione =>
+  r.forchetta
+    ? spiegaDaParteAlto(r, r.forchetta)
+    : r.cascata
+      ? spiegaDaParteCascata(r.cascata, r.annoTasse)
+      : spiegaDaParteResta(r);
+
+const spiegaDaParteResta = (r: Ricalcolo): Spiegazione => ({
+  titolo: "Da mettere da parte ogni mese (stima)",
+  cosa: r.aCredito
+    ? "Niente da mettere da parte: quello già versato copre le tasse previste e avanza (a credito). La cifra non scende mai sotto zero."
+    : "Quello che resta da pagare diviso i mesi che mancano al saldo di fine giugno.",
+  calcolo: [
+    r.aCredito
+      ? { voce: "Resta da pagare (a credito: conta zero)", valore: 0 }
+      : { voce: "Resta da pagare", valore: r.restaDaPagare },
     { voce: "mesi", valore: String(r.mesiAlSaldo), segno: ":" },
     { voce: "Al mese", valore: r.daParteAlMese, segno: "=" },
   ],

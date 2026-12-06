@@ -175,7 +175,7 @@ describe("Agenzia (general plan of 03/12/2026)", () => {
       .element(screen.getByText("Incassi", { exact: true }))
       .toBeVisible();
     await expect
-      .element(screen.getByText("Portafoglio cresciuto (auto + RE)"))
+      .element(screen.getByText("Portafoglio cresciuto"))
       .toBeVisible();
     // the label "per competenza" moved into the explanation of the number
     expect(screen.container.textContent).not.toMatch(/per competenza/);

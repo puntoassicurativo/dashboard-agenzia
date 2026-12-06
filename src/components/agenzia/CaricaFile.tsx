@@ -66,7 +66,11 @@ export const daScadenza = (s: Scadenza, chiave: string): Serve | null => {
     };
   }
   const mese = s.cosa.match(/(\d{4}-\d{2})/)?.[1];
-  if (/^Estratti conto di .* da scaricare/i.test(s.cosa))
+  // plan v5 block 15: with the person's list (block 5) the rows are "Estratto <bank> (...) di ...", one per bank
+  if (
+    /^Estratti conto di .* da scaricare/i.test(s.cosa) ||
+    /^Estratto \S/.test(s.cosa)
+  )
     return {
       ...base,
       tipo: "banca",

@@ -5,6 +5,8 @@
  * usual section cards.
  */
 
+import { Esportabile } from "./Esportabile";
+
 type Voce = {
   riepilogo: number | null;
   calcolato: number | null;
@@ -83,34 +85,36 @@ const Decade = ({
           Bonifico alla compagnia con valuta {it(d.valuta_bonifico)}.
         </p>
       )}
-      <table className="w-full text-sm tabular-nums">
-        <thead>
-          <tr className="text-muted-foreground text-left">
-            <th className="font-normal py-1">Voce</th>
-            <th className="font-normal text-right">Riepilogo</th>
-            <th className="font-normal text-right">Dai file</th>
-          </tr>
-        </thead>
-        <tbody>
-          {VOCI.filter(([k]) => d.quadratura[k]).map(([k, t]) => {
-            const v = d.quadratura[k];
-            return (
-              <tr key={k} className="border-t">
-                <td className="py-1 pr-2">{t}</td>
-                <td className="text-right whitespace-nowrap">
-                  {euro(v.riepilogo)}
-                </td>
-                <td
-                  className={`text-right whitespace-nowrap ${v.ok ? "" : "text-red-700 dark:text-red-400"}`}
-                >
-                  {euro(v.calcolato)}
-                  {v.ok ? " ✓" : ""}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <Esportabile titolo={`Controllo decade del ${it(d.data)}`}>
+        <table className="w-full text-sm tabular-nums">
+          <thead>
+            <tr className="text-muted-foreground text-left">
+              <th className="font-normal py-1">Voce</th>
+              <th className="font-normal text-right">Riepilogo</th>
+              <th className="font-normal text-right">Dai file</th>
+            </tr>
+          </thead>
+          <tbody>
+            {VOCI.filter(([k]) => d.quadratura[k]).map(([k, t]) => {
+              const v = d.quadratura[k];
+              return (
+                <tr key={k} className="border-t">
+                  <td className="py-1 pr-2">{t}</td>
+                  <td className="text-right whitespace-nowrap">
+                    {euro(v.riepilogo)}
+                  </td>
+                  <td
+                    className={`text-right whitespace-nowrap ${v.ok ? "" : "text-red-700 dark:text-red-400"}`}
+                  >
+                    {euro(v.calcolato)}
+                    {v.ok ? " ✓" : ""}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </Esportabile>
       <div className="flex flex-wrap gap-2">
         <Conteggio k="Titoli" v={c.titoli ?? 0} />
         <Conteggio k="Uguali a BO" v={c.uguali_bo ?? 0} />

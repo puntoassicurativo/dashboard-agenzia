@@ -11,7 +11,7 @@ import {
   ricalcola,
   type VoceGiro,
 } from "./calcoloCostiPrevisti";
-import { dataIt, euro, meseSolo } from "./formato";
+import { dataIt, euro, meseSolo, nomeResta } from "./formato";
 import { nomi } from "./nomi";
 import { type Spiegazione, Spiegato } from "./Spiega";
 import {
@@ -24,6 +24,7 @@ import {
   spiegaUtile,
   spiegaVoce,
 } from "./spiegaSoldi";
+import type { ParametriCascata } from "./cascata";
 import type { ParametriTasse } from "./tasse";
 import { useCostiPrevisti, useTogliCosto } from "./useCostiPrevisti";
 
@@ -42,6 +43,8 @@ interface CostiPrevistiProps {
   /** rates of the one tax formula and the IRAP extra (fiscale row, 03/12/2026) */
   parametri?: ParametriTasse | null;
   irapInPiu?: number | null;
+  /** plan v5 block 7: parameters of the waterfall (tasse row), so the amount to put aside is the page's */
+  cascata?: ParametriCascata | null;
   /** Soldi page (03/12/2026): only the list with Aggiungi / Cambia / Togli; the tax table is the page's own */
   soloElenco?: boolean;
   /** extra action under the list (Soldi: "Prova in Simula tasse") */
@@ -73,7 +76,7 @@ const Voce = ({
         previsto <Spiegato spiega={spiegaVoce(v)}>{euro(r.importo)}</Spiegato>
         {v.pagato > 0 && (
           <>
-            , già pagato{" "}
+            , {v.pagatoFatture ? "già nei costi" : "già pagato"}{" "}
             <Spiegato spiega={spiegaVoce(v)}>{euro(v.pagato)}</Spiegato>
           </>
         )}
@@ -255,9 +258,9 @@ export const CostiPrevisti = (p: CostiPrevistiProps) => {
             forte
           />
           <Riga
-            nome="Resta da pagare (stima)"
+            nome={nomeResta(r.restaDaPagare, "Resta da pagare (stima)")}
             spiega={spiegaResta(r)}
-            valore={r.restaDaPagare}
+            valore={Math.abs(r.restaDaPagare)}
           />
           <Riga
             nome="Da mettere da parte al mese"

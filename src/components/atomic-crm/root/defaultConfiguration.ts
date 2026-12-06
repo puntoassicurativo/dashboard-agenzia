@@ -4,7 +4,7 @@ import type { ConfigurationContextValue } from "./ConfigurationContext";
 // breaks on nested routes like /oauth/consent and under a deployment sub-path.
 // Review R040 (23/11/2026): the agency logo is the default too, so the header never shows the Atomic CRM logo
 // between the login and the configuration load.
-import logoAgenzia from "@/assets/punto_assicurativo.png";
+import logoAgenzia from "@/assets/punto_assicurativo.svg";
 
 export const defaultDarkModeLogo = logoAgenzia;
 export const defaultLightModeLogo = logoAgenzia;

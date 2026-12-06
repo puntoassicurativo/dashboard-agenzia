@@ -1,58 +1,22 @@
-import { User } from "lucide-react";
-import { useTranslate, useUserMenu } from "ra-core";
-import { Link } from "react-router";
 import { RefreshButton } from "@/components/admin/refresh-button";
-import { UserMenu } from "@/components/admin/user-menu";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
 import { Campanella } from "../../agenzia/Campanella";
-import { useConfigurationContext } from "../root/ConfigurationContext";
+import { MenuPersona } from "../../agenzia/MenuPersona";
 
 /**
- * Agency header. Review R044 (23/11/2026): the user menu keeps only Profile (password) and Log out; the Atomic CRM
- * pages (users, settings, JSON import, changelog) are not part of the agency dashboard.
+ * Agency header. Review R044 (23/11/2026): the person's menu keeps only Profile and Log out; the Atomic CRM pages
+ * (users, settings, JSON import, changelog) are not part of the agency dashboard. Plan v5 block 15: the same menu
+ * (Profilo, Cambia password, Esci) on the computer and on the phone (MenuPersona).
  */
-const Header = () => {
-  const { lightModeLogo, title } = useConfigurationContext();
-  return (
-    <header className="sticky top-0 z-40 h-16 bg-white border-b border-border">
-      <div className="h-full px-6 flex items-center justify-between">
-        <Link
-          to="/"
-          className="flex items-center gap-3 no-underline text-pa-blu"
-        >
-          <img
-            className="h-11 w-auto"
-            src={lightModeLogo}
-            alt="Punto Assicurativo"
-          />
-          <h1 className="text-xl font-semibold">{title}</h1>
-        </Link>
-        <div className="flex items-center gap-1">
-          <Campanella />
-          <RefreshButton />
-          <UserMenu>
-            <ProfileMenu />
-          </UserMenu>
-        </div>
-      </div>
-    </header>
-  );
-};
+const Header = () => (
+  // plan v5 block 2: the logo moved to the side menu, the header keeps the bell, the refresh and the person
+  <header className="sticky top-0 z-40 h-16 bg-white border-b border-border print:hidden">
+    <div className="h-full px-7 flex items-center justify-end gap-1">
+      <Campanella />
+      <RefreshButton />
+      <MenuPersona profilo="/profile" className="ml-2" />
+    </div>
+  </header>
+);
 
-const ProfileMenu = () => {
-  const translate = useTranslate();
-  const userMenuContext = useUserMenu();
-  if (!userMenuContext) {
-    throw new Error("<ProfileMenu> must be used inside <UserMenu?");
-  }
-  return (
-    <DropdownMenuItem asChild onClick={userMenuContext.onClose}>
-      <Link to="/profile" className="flex items-center gap-2">
-        <User />
-        {translate("crm.profile.title")}
-      </Link>
-    </DropdownMenuItem>
-  );
-};
 export default Header;

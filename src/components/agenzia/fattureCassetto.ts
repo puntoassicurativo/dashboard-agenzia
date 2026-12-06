@@ -12,6 +12,7 @@ import type {
   Tipo,
 } from "./fattureUnite";
 import { dataIt, euro, nomeMese } from "./formato";
+import { chiaveSegnala, testoSegnalata } from "./segnalate";
 import type { RigaCalcolo } from "./Spiega";
 
 const TIPO_CASSETTO: Record<NonNullable<FatturaCassetto["categoria"]>, Tipo> = {
@@ -82,6 +83,12 @@ const cosaCassetto = (f: FatturaCassetto, stato: Stato): string => {
     return `${base} Pagata: in banca c'è l'uscita col nome del fornitore e un importo che torna col totale meno una ritenuta usuale; netto e ritenuta vengono dal bonifico.`;
   if (stato === "pagata" || stato === "importo diverso")
     return `${base}${netto} ${comePagata(f)}`;
+  if (stato === "segnalata pagata" && f.segnalata)
+    return `${base}${netto} ${testoSegnalata(f.segnalata)}`;
+  if (f.segnalata?.scaduta)
+    return `${base}${netto} ${testoSegnalata(f.segnalata)}`;
+  if (stato === "non verificabile")
+    return `${base}${netto} Pagamento prima dell'estratto, non verificabile: gli estratti conto partono dal ${f.estratti_dal ? dataIt(f.estratti_dal) : "primo estratto"} e la fattura è più vecchia, quindi può essere stata pagata prima. Non è fra le da pagare.`;
   if (f.carta)
     return `${base} Si paga con la carta di credito: l'addebito del mese dopo non è ancora nell'estratto conto. Diventa pagata quando arriva l'estratto.`;
   if (f.categoria === "broker")
@@ -101,6 +108,11 @@ const testoPagata = (f: FatturaCassetto, stato: Stato): string => {
   if (p?.data && f.pagato_con === "carta") return `carta ${dataIt(p.data)}`;
   if (f.pagato_con === "carta_da_riscontrare") return "carta (da riscontrare)";
   if (p?.data) return `${dataIt(p.data)}${diverso}`;
+  if (stato === "non verificabile") return "prima dell'estratto";
+  if (stato === "segnalata pagata")
+    return f.segnalata
+      ? `segnalata il ${dataIt(f.segnalata.quando)}`
+      : "segnalata";
   return stato === "da verificare" ? "da verificare" : "non ancora";
 };
 
@@ -163,6 +175,9 @@ export const daCassetto = (f: FatturaCassetto, i: number): Fattura => {
     ritenuta: f.ritenuta,
     stato,
     pagata: testoPagata(f, stato),
+    // plan v5 block 13: only a drawer invoice of a supplier, sub-agent or collaborator can be flagged paid
+    segnala: f.categoria === "broker" ? undefined : chiaveSegnala(f),
+    segnalata: f.segnalata,
     spiega: {
       titolo: `${f.fornitore}, n. ${f.numero}`,
       cosa: cosaCassetto(f, stato),

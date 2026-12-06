@@ -5,6 +5,7 @@
  * the checks and corrections that exist only here stay. Reads utile_mese and utile_info, written by the local agent
  * (agenti\cruscotto_agenzia); RLS lets only users listed in utile_accesso read them.
  */
+import { Attesa } from "./Attesa";
 import { ResponsiveBar } from "@nivo/bar";
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
@@ -26,6 +27,7 @@ import { MeseVirtuoso, useBlocchiSaldi } from "./MeseVirtuoso";
 import { Pna } from "./Pna";
 import { Sezione } from "./Sezione";
 import { nomi } from "./nomi";
+import { Esportabile } from "./Esportabile";
 
 type Voci = Record<string, number>;
 type Dettaglio = Record<string, { chi: string; importo: number }[]>;
@@ -261,136 +263,140 @@ const TabellaMesi = ({
   );
   return (
     <div className="rounded-lg border bg-card overflow-x-auto">
-      <table className="w-full text-xs 2xl:text-sm tabular-nums whitespace-nowrap">
-        <thead>
-          <tr className="text-muted-foreground">
-            <th className="sticky left-0 bg-card" />
-            {mesi.map((m) => (
-              <th key={m.mese} className="px-1 py-2 text-right font-medium">
-                {breve(m.mese)}
-              </th>
-            ))}
-            <th className="px-1 py-2 text-right font-medium">Ultimi 12 mesi</th>
-            {anno && (
-              <th className="px-1 py-2 text-right font-medium">
-                Da gennaio {anno.anno}
-              </th>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          <Sezione t="Entrate" />
-          {righe("entrate").map((k) => (
-            <tr key={k} className="border-t">
-              <th className="px-1 py-1 text-left font-normal sticky left-0 bg-card whitespace-normal min-w-[150px] md:min-w-[160px]">
-                {k}
-              </th>
+      <Esportabile titolo="Andamento mese per mese">
+        <table className="w-full text-xs 2xl:text-sm tabular-nums whitespace-nowrap">
+          <thead>
+            <tr className="text-muted-foreground">
+              <th className="sticky left-0 bg-card" />
               {mesi.map((m) => (
-                <Cella key={m.mese} v={m.valori.entrate[k]} cella={cella} />
+                <th key={m.mese} className="px-1 py-2 text-right font-medium">
+                  {breve(m.mese)}
+                </th>
               ))}
-              <td className="px-1 py-1 text-right font-semibold">
-                {num(somma((m) => m.valori.entrate[k] ?? 0))}
-              </td>
-              {colGa(ga?.entrate[k])}
-            </tr>
-          ))}
-          <Riga
-            nome="Totale entrate"
-            f={(m) => m.valori.tot_entrate}
-            forte="font-semibold"
-            daGennaio={(anno?.modello ?? anno?.cassa_gest)?.entrate}
-          />
-          <Sezione t="Uscite dell'agenzia" />
-          {GRUPPO_PERSONALE.some((k) => righe("uscite").includes(k)) && (
-            <tr>
-              <th
-                colSpan={mesi.length + (anno ? 3 : 2)}
-                className="px-1 pt-2 text-left font-medium italic sticky left-0 bg-card"
-              >
-                Personale e collaboratori
+              <th className="px-1 py-2 text-right font-medium">
+                Ultimi 12 mesi
               </th>
+              {anno && (
+                <th className="px-1 py-2 text-right font-medium">
+                  Da gennaio {anno.anno}
+                </th>
+              )}
             </tr>
-          )}
-          {ordinaUscite(righe("uscite")).map((k, i, tutte) => (
-            <Fragment key={k}>
-              <tr className="border-t">
+          </thead>
+          <tbody>
+            <Sezione t="Entrate" />
+            {righe("entrate").map((k) => (
+              <tr key={k} className="border-t">
                 <th className="px-1 py-1 text-left font-normal sticky left-0 bg-card whitespace-normal min-w-[150px] md:min-w-[160px]">
                   {k}
                 </th>
                 {mesi.map((m) => (
-                  <Cella key={m.mese} v={m.valori.uscite[k]} cella={cella} />
+                  <Cella key={m.mese} v={m.valori.entrate[k]} cella={cella} />
                 ))}
                 <td className="px-1 py-1 text-right font-semibold">
-                  {num(somma((m) => m.valori.uscite[k] ?? 0))}
+                  {num(somma((m) => m.valori.entrate[k] ?? 0))}
                 </td>
-                {colGa(ga?.uscite[k])}
+                {colGa(ga?.entrate[k])}
               </tr>
-              {GRUPPO_PERSONALE.includes(k) &&
-                !GRUPPO_PERSONALE.includes(tutte[i + 1]) && (
-                  <Riga
-                    nome="Totale personale e collaboratori"
-                    f={(m) =>
-                      GRUPPO_PERSONALE.reduce(
-                        (s, g) => s + (m.valori.uscite[g] ?? 0),
-                        0,
-                      )
-                    }
-                    forte="font-semibold italic"
-                    daGennaio={
-                      anno
-                        ? GRUPPO_PERSONALE.reduce(
-                            (s, g) => s + (anno.voci.uscite[g] ?? 0),
-                            0,
-                          )
-                        : undefined
-                    }
-                  />
-                )}
-            </Fragment>
-          ))}
-          <Riga
-            nome="Totale uscite"
-            f={(m) => m.valori.tot_uscite}
-            forte="font-semibold"
-            daGennaio={
-              anno ? -(anno.modello ?? anno.cassa_gest).uscite : undefined
-            }
-          />
-          <Riga
-            nome="Utile dell'agenzia"
-            f={(m) => m.valori.utile}
-            forte="font-semibold bg-muted"
-            daGennaio={(anno?.modello ?? anno?.cassa_gest)?.utile}
-          />
-          <Sezione t="Sotto l'utile" />
-          {righe("sotto").map((k) => (
-            <tr key={k} className="border-t">
-              <th className="px-1 py-1 text-left font-normal sticky left-0 bg-card whitespace-normal min-w-[150px] md:min-w-[160px]">
-                {k}
-              </th>
-              {mesi.map((m) => (
-                <Cella key={m.mese} v={m.valori.sotto[k]} cella={cella} />
-              ))}
-              <td className="px-1 py-1 text-right font-semibold">
-                {num(somma((m) => m.valori.sotto[k] ?? 0))}
-              </td>
-              {colGa(ga?.sotto[k])}
-            </tr>
-          ))}
-          <Riga
-            nome="Resta dopo prelievi e rate"
-            f={(m) => m.valori.resta}
-            forte="font-semibold"
-            daGennaio={
-              ga
-                ? [ga.entrate, ga.uscite, ga.sotto]
-                    .flatMap((x) => Object.values(x))
-                    .reduce((s, x) => s + x, 0)
-                : undefined
-            }
-          />
-        </tbody>
-      </table>
+            ))}
+            <Riga
+              nome="Totale entrate"
+              f={(m) => m.valori.tot_entrate}
+              forte="font-semibold"
+              daGennaio={(anno?.modello ?? anno?.cassa_gest)?.entrate}
+            />
+            <Sezione t="Uscite dell'agenzia" />
+            {GRUPPO_PERSONALE.some((k) => righe("uscite").includes(k)) && (
+              <tr>
+                <th
+                  colSpan={mesi.length + (anno ? 3 : 2)}
+                  className="px-1 pt-2 text-left font-medium italic sticky left-0 bg-card"
+                >
+                  Personale e collaboratori
+                </th>
+              </tr>
+            )}
+            {ordinaUscite(righe("uscite")).map((k, i, tutte) => (
+              <Fragment key={k}>
+                <tr className="border-t">
+                  <th className="px-1 py-1 text-left font-normal sticky left-0 bg-card whitespace-normal min-w-[150px] md:min-w-[160px]">
+                    {k}
+                  </th>
+                  {mesi.map((m) => (
+                    <Cella key={m.mese} v={m.valori.uscite[k]} cella={cella} />
+                  ))}
+                  <td className="px-1 py-1 text-right font-semibold">
+                    {num(somma((m) => m.valori.uscite[k] ?? 0))}
+                  </td>
+                  {colGa(ga?.uscite[k])}
+                </tr>
+                {GRUPPO_PERSONALE.includes(k) &&
+                  !GRUPPO_PERSONALE.includes(tutte[i + 1]) && (
+                    <Riga
+                      nome="Totale personale e collaboratori"
+                      f={(m) =>
+                        GRUPPO_PERSONALE.reduce(
+                          (s, g) => s + (m.valori.uscite[g] ?? 0),
+                          0,
+                        )
+                      }
+                      forte="font-semibold italic"
+                      daGennaio={
+                        anno
+                          ? GRUPPO_PERSONALE.reduce(
+                              (s, g) => s + (anno.voci.uscite[g] ?? 0),
+                              0,
+                            )
+                          : undefined
+                      }
+                    />
+                  )}
+              </Fragment>
+            ))}
+            <Riga
+              nome="Totale uscite"
+              f={(m) => m.valori.tot_uscite}
+              forte="font-semibold"
+              daGennaio={
+                anno ? -(anno.modello ?? anno.cassa_gest).uscite : undefined
+              }
+            />
+            <Riga
+              nome="Utile dell'agenzia"
+              f={(m) => m.valori.utile}
+              forte="font-semibold bg-muted"
+              daGennaio={(anno?.modello ?? anno?.cassa_gest)?.utile}
+            />
+            <Sezione t="Sotto l'utile" />
+            {righe("sotto").map((k) => (
+              <tr key={k} className="border-t">
+                <th className="px-1 py-1 text-left font-normal sticky left-0 bg-card whitespace-normal min-w-[150px] md:min-w-[160px]">
+                  {k}
+                </th>
+                {mesi.map((m) => (
+                  <Cella key={m.mese} v={m.valori.sotto[k]} cella={cella} />
+                ))}
+                <td className="px-1 py-1 text-right font-semibold">
+                  {num(somma((m) => m.valori.sotto[k] ?? 0))}
+                </td>
+                {colGa(ga?.sotto[k])}
+              </tr>
+            ))}
+            <Riga
+              nome="Resta dopo prelievi e rate"
+              f={(m) => m.valori.resta}
+              forte="font-semibold"
+              daGennaio={
+                ga
+                  ? [ga.entrate, ga.uscite, ga.sotto]
+                      .flatMap((x) => Object.values(x))
+                      .reduce((s, x) => s + x, 0)
+                  : undefined
+              }
+            />
+          </tbody>
+        </table>
+      </Esportabile>
     </div>
   );
 };
@@ -488,8 +494,7 @@ export const ControlliMese = () => {
   const completi = (data?.mesi ?? []).filter((m) => !m.valori.parziale);
   const [scelto, setScelto] = useState<string | null>(null);
 
-  if (isPending)
-    return <div className="p-4 text-muted-foreground">Carico i dati...</div>;
+  if (isPending) return <Attesa />;
   if (error) return <ErroreCaricamento errore={error} />;
   if (!data || completi.length === 0)
     return (

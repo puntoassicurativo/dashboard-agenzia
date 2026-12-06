@@ -1,3 +1,4 @@
+import { Attesa } from "./Attesa";
 import { useQuery } from "@tanstack/react-query";
 
 import { getSupabaseClient } from "../atomic-crm/providers/supabase/supabase";
@@ -5,9 +6,12 @@ import { useAccessoUtile } from "./accesso";
 import { BrokerSaldi } from "./BrokerSaldi";
 import { DaFare } from "./DaFare";
 import { type RigaLato, FattoNota, TestoCopia, useRighe } from "./datiLati";
+import { CosaMancaFile } from "./CosaMancaFile";
 import { ErroreCaricamento } from "./ErroreCaricamento";
 import { dataIt, euro, nomeMese } from "./formato";
 import { Pagina } from "./Lato";
+import { Esporta } from "./Esporta";
+import { elencoBroker, elencoDecadi, elencoScadenze } from "./esportaLati";
 
 const Aggiornato = ({ iso }: { iso?: string }) =>
   iso ? (
@@ -220,8 +224,7 @@ export const DecadiSubagenti = ({
   const q = useRighe<DatiDecade>("SUB");
   const accesso = useAccessoUtile();
   const cifre = useCifreDecadi(accesso.data === true && !senzaCifre);
-  if (q.isPending)
-    return <div className="p-4 text-muted-foreground">Carico i dati...</div>;
+  if (q.isPending) return <Attesa />;
   if (q.error) return <ErroreCaricamento errore={q.error} />;
   const decadi = [...new Set(q.data.righe.map((r) => r.dati.decade))]
     .sort()
@@ -231,7 +234,25 @@ export const DecadiSubagenti = ({
       titolo="Decadi dei subagenti"
       sotto={senzaCifre ? undefined : q.data.info?.riepilogo.nota}
       dentro={dentro}
+      azioni={
+        <Esporta
+          titolo="Decadi dei subagenti"
+          elenco={elencoDecadi(
+            q.data.righe.map((r) => ({
+              ...r,
+              dati: {
+                ...r.dati,
+                ...(senzaCifre ? {} : cifre.data?.[r.chiave]),
+              },
+            })),
+            !senzaCifre && !!cifre.data,
+          )}
+        />
+      }
     >
+      {/* plan v5 block 15: a decade still without its Newage files, and who downloads them */}
+      {/* in Da fare (senzaCifre) the deadline list already says it */}
+      {!senzaCifre && <CosaMancaFile temi={["decade"]} />}
       {decadi.length === 0 && (
         <div className="rounded-lg border bg-card p-4 text-sm">
           Nessuna decade ancora.
@@ -280,14 +301,22 @@ interface DatiBroker {
 
 export const EstrattiBroker = () => {
   const q = useRighe<DatiBroker>("BRK");
-  if (q.isPending)
-    return <div className="p-4 text-muted-foreground">Carico i dati...</div>;
+  if (q.isPending) return <Attesa />;
   if (q.error) return <ErroreCaricamento errore={q.error} />;
   const mesi = [...new Set(q.data.righe.map((r) => r.dati.mese))]
     .sort()
     .reverse();
   return (
-    <Pagina titolo="Estratti conto broker" sotto={q.data.info?.riepilogo.nota}>
+    <Pagina
+      titolo="Estratti conto broker"
+      sotto={q.data.info?.riepilogo.nota}
+      azioni={
+        <Esporta
+          titolo="Estratti conto broker"
+          elenco={elencoBroker(q.data.righe)}
+        />
+      }
+    >
       <BrokerSaldi />
       {mesi.map((mese) => (
         <div key={mese} className="flex flex-col gap-2">
@@ -335,8 +364,7 @@ interface DatiScadenza {
 
 export const Scadenze = ({ dentro = false }: { dentro?: boolean }) => {
   const q = useRighe<DatiScadenza>("SCA");
-  if (q.isPending)
-    return <div className="p-4 text-muted-foreground">Carico i dati...</div>;
+  if (q.isPending) return <Attesa />;
   if (q.error) return <ErroreCaricamento errore={q.error} />;
   const righe = [...q.data.righe].sort((a, b) =>
     a.dati.scadenza.localeCompare(b.dati.scadenza),
@@ -375,6 +403,7 @@ export const Scadenze = ({ dentro = false }: { dentro?: boolean }) => {
       titolo="Scadenze"
       sotto={q.data.info?.riepilogo.nota}
       dentro={dentro}
+      azioni={<Esporta titolo="Scadenze" elenco={elencoScadenze(righe)} />}
     >
       {!dentro && (
         <DaFare scadenze={righe.filter((r) => !r.fatto).map((r) => r.dati)} />

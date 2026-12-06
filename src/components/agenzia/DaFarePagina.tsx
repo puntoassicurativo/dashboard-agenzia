@@ -23,6 +23,7 @@ import { useRighe } from "./datiLati";
 import { Pagina } from "./Lato";
 import { Sezione } from "./Sezione";
 import { SEZIONI, SezionePage, useInfo } from "./Sezioni";
+import { TueCose } from "./TueCose";
 
 /** Lists used in the last two weeks (A, G) and the new ones still on trial (I, L): register P3.1. */
 export const LISTE_IN_USO = ["A", "G", "I", "L"];
@@ -170,6 +171,8 @@ export const DaFarePagina = () => {
       {info.error && (
         <ErroreCaricamento cosa="i conteggi delle liste" errore={info.error} />
       )}
+      {/* plan v5 block 5: the person's own list, only when the run writes it */}
+      <TueCose />
       {sca.data && <DaFare scadenze={scadenze} socio={socio} />}
       <Blocco
         id="scadenze"

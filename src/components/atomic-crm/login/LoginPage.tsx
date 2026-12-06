@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { TextInput } from "@/components/admin/text-input";
 import { Notification } from "@/components/admin/notification";
 import { useConfigurationContext } from "@/components/atomic-crm/root/ConfigurationContext.tsx";
+import logoAccesso from "@/assets/punto_assicurativo.svg";
 import { SSOAuthButton } from "./SSOAuthButton";
 import {
   disableEmailPasswordAuthentication,
@@ -22,7 +23,7 @@ import {
  * @see {@link https://marmelab.com/shadcn-admin-kit/docs/security Security documentation}
  */
 export const LoginPage = (props: { redirectTo?: string }) => {
-  const { darkModeLogo, title } = useConfigurationContext();
+  const { title } = useConfigurationContext();
   const { redirectTo } = props;
   const [loading, setLoading] = useState(false);
   const hasDisplayedRecoveryNotification = useRef(false);
@@ -88,68 +89,73 @@ export const LoginPage = (props: { redirectTo?: string }) => {
       });
   };
 
+  // Plan v5 block 1 (05/12/2026): one centred column on phone and PC, the agency logo large on top, Italian texts.
   return (
-    <div className="min-h-screen flex">
-      <div className="relative grid w-full lg:grid-cols-2">
-        <div className="relative hidden h-full flex-col bg-muted p-10 text-white dark:border-r lg:flex">
-          <div className="absolute inset-0 bg-zinc-900" />
-          <div className="relative z-20 flex items-center text-lg font-medium">
-            <img className="h-6 mr-2" src={darkModeLogo} alt={title} />
-            {title}
+    <div className="min-h-screen flex flex-col bg-white">
+      <div className="flex flex-1 flex-col items-center justify-center px-6 py-12">
+        <div className="w-full max-w-[360px]">
+          <div className="flex flex-col items-center">
+            <img
+              className="h-[150px] w-auto"
+              src={logoAccesso}
+              alt={title}
+              data-testid="logo-accesso"
+            />
+            <p className="mt-6 mb-8 text-center text-[15px] leading-snug text-muted-foreground">
+              Dashboard dell'agenzia
+            </p>
           </div>
-        </div>
-        <div className="flex flex-col justify-center w-full p-4 lg:p-8">
-          <div className="w-full space-y-6 lg:mx-auto lg:w-[350px]">
-            <div className="text-center">
-              <h1 className="text-2xl font-semibold tracking-tight">
-                {translate("ra.auth.sign_in")}
-              </h1>
-            </div>
-            {disableEmailPasswordAuthentication ? null : (
-              <Form className="space-y-8" onSubmit={handleSubmit}>
-                <TextInput
-                  label="ra.auth.email"
-                  source="email"
-                  type="email"
-                  validate={required()}
-                />
-                <TextInput
-                  label="ra.auth.password"
-                  source="password"
-                  type="password"
-                  validate={required()}
-                />
-                <div className="flex flex-col gap-4">
-                  <Button
-                    type="submit"
-                    className="cursor-pointer"
-                    disabled={loading}
-                  >
-                    {translate("ra.auth.sign_in")}
-                  </Button>
-                </div>
-              </Form>
-            )}
-            {googleWorkplaceDomain ? (
-              <SSOAuthButton className="w-full" domain={googleWorkplaceDomain}>
-                {translate("crm.auth.sign_in_google_workspace", {
-                  _: "Sign in with Google Workplace",
-                })}
-              </SSOAuthButton>
-            ) : null}
-            {disableEmailPasswordAuthentication ? null : (
-              <Link
-                to={"/forgot-password"}
-                className="block text-sm text-center hover:underline"
+          {disableEmailPasswordAuthentication ? null : (
+            <Form className="space-y-4" onSubmit={handleSubmit}>
+              <TextInput
+                label="Email"
+                source="email"
+                type="email"
+                autoComplete="email"
+                placeholder="nome@esempio.it"
+                inputClassName="h-12 rounded-xl px-4 text-[15px] placeholder:text-slate-400"
+                validate={required()}
+              />
+              <TextInput
+                label="Password"
+                source="password"
+                type="password"
+                autoComplete="current-password"
+                inputClassName="h-12 rounded-xl px-4 text-[15px] placeholder:text-slate-400"
+                validate={required()}
+              />
+              <Button
+                type="submit"
+                className="mt-2 h-12 w-full cursor-pointer rounded-xl text-base font-bold"
+                disabled={loading}
               >
-                {translate("ra-supabase.auth.forgot_password", {
-                  _: "Forgot password?",
-                })}
-              </Link>
-            )}
-          </div>
+                Entra
+              </Button>
+            </Form>
+          )}
+          {googleWorkplaceDomain ? (
+            <SSOAuthButton
+              className="mt-4 w-full"
+              domain={googleWorkplaceDomain}
+            >
+              {translate("crm.auth.sign_in_google_workspace", {
+                _: "Sign in with Google Workplace",
+              })}
+            </SSOAuthButton>
+          ) : null}
+          {disableEmailPasswordAuthentication ? null : (
+            <Link
+              to={"/forgot-password"}
+              className="mt-5 block text-center text-sm font-semibold text-pa-blu hover:underline"
+            >
+              Password dimenticata?
+            </Link>
+          )}
         </div>
       </div>
+      <p className="pb-8 text-center text-xs text-slate-400">
+        Punto Assicurativo · Vittoria Assicurazioni
+      </p>
       <Notification />
     </div>
   );

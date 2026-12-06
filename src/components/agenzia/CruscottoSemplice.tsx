@@ -13,6 +13,7 @@
  * - on the phone one column, label on the left and number on the right.
  * The month picked stays in the address and follows into the detail pages.
  */
+import { Attesa } from "./Attesa";
 import type { ReactNode } from "react";
 
 import { BarreMesi, LegendaBarre, type PuntoMese } from "./BarreMesi";
@@ -24,10 +25,22 @@ import {
 } from "./Cruscotto";
 import { DaDecidere } from "./DaDecidere";
 import { StrisciaSoldi } from "./StrisciaSoldi";
+import { StampaPagina } from "./StampaPagina";
 import { useSoldi } from "./useSoldi";
 import { Scheda } from "./SchedaCruscotto";
+import {
+  BadgeEuro,
+  Banknote,
+  Car,
+  Heart,
+  House,
+  type LucideIcon,
+  Shield,
+  TrendingUp,
+} from "lucide-react";
 import { SchedaRinnovi } from "./SchedaRinnovi";
 import { useBlocchi } from "./datiLati";
+import { CosaMancaFile } from "./CosaMancaFile";
 import { ErroreCaricamento } from "./ErroreCaricamento";
 import { type MeseRiepilogo, meseSolo, ScegliMese } from "./MeseCruscotto";
 import { euro, euroSegno } from "./Riquadro";
@@ -84,7 +97,7 @@ export const Pillola = ({ su, testo }: { su: boolean; testo: string }) => (
   <span
     className={`self-start rounded-full px-2.5 py-0.5 font-medium ${
       su
-        ? "bg-pa-verde-chiaro text-pa-verde"
+        ? "bg-pa-verde-chiaro text-pa-verde-scuro"
         : "bg-pa-rosso-chiaro text-pa-rosso"
     }`}
   >
@@ -117,7 +130,7 @@ const Differenza = ({
     <span
       className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium sm:text-sm ${
         su
-          ? "bg-pa-verde-chiaro text-pa-verde"
+          ? "bg-pa-verde-chiaro text-pa-verde-scuro"
           : "bg-pa-rosso-chiaro text-pa-rosso"
       }`}
     >
@@ -125,7 +138,9 @@ const Differenza = ({
       {/* check of 03/12/2026: the percentage inside the same explanation (it had none) */}
       <Forse spiega={spiega}>
         {euroSegno(diff)}
-        {pct != null ? ` (${pctTesto(pct)})` : ""}
+        {pct != null && (
+          <span className="hidden sm:inline"> ({pctTesto(pct)})</span>
+        )}
       </Forse>
       <span className="hidden sm:inline"> {testo}</span>
     </span>
@@ -145,7 +160,7 @@ const Fascia = ({
 }) => (
   <section className="flex flex-col gap-2" aria-label={titolo}>
     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-      <h2 className="text-xs font-bold uppercase tracking-wider text-pa-blu">
+      <h2 className="titolo-sezione">
         {titolo}
         {sotto && (
           <span className="ml-2 font-normal normal-case tracking-normal text-muted-foreground">
@@ -470,18 +485,18 @@ export const Testata = ({
   periodo?: Periodo;
   onPeriodo?: (p: Periodo) => void;
 }) => (
-  <div className="flex flex-col gap-2">
+  <div className="flex flex-col gap-2" data-no-stampa>
     {sinistra}
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h1 className="text-2xl font-semibold text-pa-blu">
+      <h1 className="text-2xl font-extrabold tracking-tight text-pa-blu sm:text-[28px]">
         {titolo ?? nomi().titolo}
       </h1>
       <div className="flex flex-wrap items-center gap-3">
         {periodo && onPeriodo && (
           <SceltaPeriodo periodo={periodo} onScegli={onPeriodo} />
         )}
-        {periodo !== "anno" && p.mesiAnno.length > 1 && (
-          <ScegliMese mesi={p.mesiAnno} scelto={p.m.mese} onScegli={scegli} />
+        {periodo !== "anno" && p.mesiScelta.length > 1 && (
+          <ScegliMese mesi={p.mesiScelta} scelto={p.m.mese} onScegli={scegli} />
         )}
       </div>
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -490,6 +505,16 @@ export const Testata = ({
           aria-hidden
         />
         Dati al {dataIt(p.data.data_dati)}, aggiornati il {p.aggiornato}
+        {/* plan v5 block 12: the whole page on paper, with the agency head */}
+        <StampaPagina
+          titolo={titolo ?? nomi().titolo}
+          datiAl={dataIt(p.data.data_dati)}
+          filtri={
+            periodo === "anno"
+              ? `da gennaio al ${dataIt(p.data.data_dati)}`
+              : `mese di ${meseSolo(p.m.mese)} ${p.m.mese.slice(0, 4)}`
+          }
+        />
       </div>
     </div>
   </div>
@@ -518,7 +543,7 @@ const portafoglio = (p: DatiCruscotto): Vendita => {
   return {
     chiave: "portafoglio",
     voce: "delta",
-    titolo: "Portafoglio cresciuto (auto + RE)",
+    titolo: "Portafoglio cresciuto",
     etichetta: "",
     spiegaEtichetta: PORTAFOGLIO,
     ac,
@@ -582,6 +607,17 @@ const portafoglio = (p: DatiCruscotto): Vendita => {
   };
 };
 
+/** Plan v5: the icon of each tile, by the key of the figure. */
+const ICONE_SCHEDE: Record<string, LucideIcon> = {
+  provv: Banknote,
+  inc: BadgeEuro,
+  portafoglio: TrendingUp,
+  vita: Heart,
+  prot: Shield,
+  delta_auto: Car,
+  delta_re: House,
+};
+
 const SchedaVendita = ({
   x,
   p,
@@ -604,6 +640,7 @@ const SchedaVendita = ({
         x.spiegaEtichetta ? conNota(x.spiega, x.spiegaEtichetta) : x.spiega
       }
       grande={grande}
+      icona={ICONE_SCHEDE[x.chiave]}
       allarme={inAllarme(pct)}
       differenza={
         <Differenza
@@ -648,6 +685,7 @@ const PesoAuto = ({
     <Scheda
       ricerca=""
       titolo="Peso dell'auto sugli incassi"
+      icona={Car}
       valore={quotaTesto(qa)}
       spiega={spiega}
       righe={
@@ -675,12 +713,19 @@ const Pagina = ({ p, ricerca }: { p: DatiCruscotto; ricerca: string }) => {
   };
   return (
     <>
+      {/* plan v5 block 3: the blue money box first, as in the reference picture */}
+      {soldi.dati && <StrisciaSoldi d={soldi.dati} conLink />}
+      {/* plan v5 block 15: which file the money figures are waiting for, and who sends it */}
+      {soldi.dati && <CosaMancaFile temi={["banca", "cassetto", "cedolini"]} />}
+      {soldi.error && (
+        <ErroreCaricamento cosa="i soldi dell'anno" errore={soldi.error} />
+      )}
       <Fascia
         titolo="Come va l'agenzia"
         sotto={`da gennaio al ${dataIt(p.data.data_dati)}, contro lo stesso periodo del ${p.annoN - 1}`}
         destra={<LegendaBarre anno={p.annoN} />}
       >
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           {provv && <SchedaVendita x={provv} p={p} ricerca={ricerca} grande />}
           {incassi && (
             <SchedaVendita x={incassi} p={p} ricerca={ricerca} grande />
@@ -692,7 +737,7 @@ const Pagina = ({ p, ricerca }: { p: DatiCruscotto; ricerca: string }) => {
             ricerca={ricerca}
           />
         </div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {(["vita", "prot"] as const).map((k) => {
             const x = per(k);
             return x ? (
@@ -702,10 +747,6 @@ const Pagina = ({ p, ricerca }: { p: DatiCruscotto; ricerca: string }) => {
           <PesoAuto p={p} info={info} />
         </div>
       </Fascia>
-      {soldi.dati && <StrisciaSoldi d={soldi.dati} conLink />}
-      {soldi.error && (
-        <ErroreCaricamento cosa="i soldi dell'anno" errore={soldi.error} />
-      )}
       <DaDecidere />
     </>
   );
@@ -713,8 +754,7 @@ const Pagina = ({ p, ricerca }: { p: DatiCruscotto; ricerca: string }) => {
 
 export const Cruscotto = () => {
   const { q, dati, scegli, ricerca } = useDatiCruscotto();
-  if (q.isPending)
-    return <div className="p-4 text-muted-foreground">Carico i dati...</div>;
+  if (q.isPending) return <Attesa />;
   if (q.error) return <ErroreCaricamento errore={q.error} />;
   if (!dati)
     return (
@@ -723,7 +763,10 @@ export const Cruscotto = () => {
       </div>
     );
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pb-28 pt-4 md:px-0 md:pb-8 md:pt-0">
+    <div
+      className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pb-28 pt-4 md:px-0 md:pb-8 md:pt-0"
+      data-pagina
+    >
       <Testata p={dati} scegli={scegli} periodo="anno" />
       {dati.data.avvisi && dati.data.avvisi.length > 0 && (
         <div className="rounded-lg border border-amber-500 bg-amber-50 p-3 text-sm dark:bg-amber-950">
@@ -731,7 +774,7 @@ export const Cruscotto = () => {
         </div>
       )}
       <Pagina p={dati} ricerca={ricerca} />
-      <p className="text-xs text-muted-foreground">
+      <p className="text-xs text-muted-foreground" data-no-stampa>
         Passa sopra (o tocca) un numero per vedere il calcolo; tocca il riquadro
         per aprire il dettaglio, anche mese per mese.
       </p>

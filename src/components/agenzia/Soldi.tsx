@@ -4,18 +4,21 @@
  * table (50/50), the expected costs (editable), invoices to pay, payments owed to the Agenzia delle Entrate, and what
  * was declared the year before. Every figure from useSoldi, so it is the same figure as on Agenzia and in Simula.
  */
+import { Attesa } from "./Attesa";
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router";
 
+import { CascataTasse } from "./CascataTasse";
 import { CostiPrevisti } from "./CostiPrevisti";
 import { useDatiCruscotto } from "./Cruscotto";
 import { useBlocchi } from "./datiLati";
+import { CosaMancaFile } from "./CosaMancaFile";
 import { ErroreCaricamento } from "./ErroreCaricamento";
 import { nonPagate } from "./FattureNonPagate";
 import type { Fattura, FatturaCassetto } from "./fattureUnite";
 import { spiegaGruppo } from "./spiegaFatture";
 import { spiegaAvanzo } from "./spiegaAvanzo";
-import { dataIt, euro, meseSolo } from "./formato";
+import { dataIt, euro, meseSolo, nomeResta } from "./formato";
 import { nomi } from "./nomi";
 import { type Spiegazione, Spiegato } from "./Spiega";
 import {
@@ -27,6 +30,10 @@ import {
 } from "./spiegaSoldi";
 import { spiegaUtilePrevisto, StrisciaSoldi } from "./StrisciaSoldi";
 import { UtileBlocchi } from "./UtileCosti";
+import { QuandoEscono } from "./QuandoEscono";
+import { RiquadroIcona } from "./RiquadroIcona";
+import { StampaPagina } from "./StampaPagina";
+import { FileText, Landmark, SlidersHorizontal } from "lucide-react";
 import { type DatiSoldi, useSoldi } from "./useSoldi";
 
 const Sezione = ({
@@ -45,7 +52,7 @@ const Sezione = ({
     aria-label={titolo}
     className="flex scroll-mt-20 flex-col gap-2"
   >
-    <h2 className="text-xs font-bold uppercase tracking-wider text-pa-blu">
+    <h2 className="titolo-sezione">
       {titolo}
       {sotto && (
         <span className="ml-2 font-normal normal-case tracking-normal text-muted-foreground">
@@ -158,8 +165,8 @@ const TabellaTasse = ({ d }: { d: DatiSoldi }) => {
               meno
             />
             <Riga
-              nome="Resta da pagare"
-              valore={d.r.restaDaPagare}
+              nome={nomeResta(d.r.restaDaPagare)}
+              valore={Math.abs(d.r.restaDaPagare)}
               spiega={spiegaResta(d.r)}
               forte
             />
@@ -181,18 +188,13 @@ const TabellaTasse = ({ d }: { d: DatiSoldi }) => {
 };
 
 const SimulaLink = () => (
-  <Link
+  <RiquadroIcona
     to="/soldi/simula"
-    className="flex items-center justify-between gap-3 rounded-2xl border-2 border-pa-blu bg-pa-blu-chiaro px-4 py-3 text-pa-blu no-underline shadow-sm hover:bg-pa-blu hover:text-white"
+    icona={SlidersHorizontal}
+    titolo="Simula tasse"
   >
-    <span>
-      <span className="block text-lg font-semibold">Simula tasse</span>
-      <span className="text-sm">Quanto risparmiamo se spendo?</span>
-    </span>
-    <span aria-hidden className="text-2xl">
-      ›
-    </span>
-  </Link>
+    se spendo, quanto risparmio?
+  </RiquadroIcona>
 );
 
 /** The surplus of the premium account (it left the Agenzia page with the preview of 03/12/2026, it must not get lost). */
@@ -201,27 +203,20 @@ const ContoPremi = () => {
   if (!dati) return null;
   const av = dati.v.avanzo;
   return (
-    <Link
+    <RiquadroIcona
       to="/cruscotto/avanzo"
-      className="flex items-center justify-between gap-3 rounded-2xl border bg-card px-4 py-3 text-foreground no-underline shadow-sm hover:bg-muted/60"
+      icona={Landmark}
+      titolo="Saldo del conto premi"
     >
-      <span>
-        <span className="block font-semibold">Saldo del conto premi</span>
-        <span
-          className={`text-sm tabular-nums ${av.valore < 0 ? "text-pa-rosso" : "text-muted-foreground"}`}
+      <span className={`tabular-nums ${av.valore < 0 ? "text-pa-rosso" : ""}`}>
+        <Spiegato
+          spiega={spiegaAvanzo(av, dati.saldiMese, dati.movimentiAvanzo)}
         >
-          <Spiegato
-            spiega={spiegaAvanzo(av, dati.saldiMese, dati.movimentiAvanzo)}
-          >
-            {euro(av.valore)}
-          </Spiegato>{" "}
-          al {dataIt(av.data)}
-        </span>
+          {euro(av.valore)}
+        </Spiegato>{" "}
+        al {dataIt(av.data)}
       </span>
-      <span aria-hidden className="text-pa-blu">
-        ›
-      </span>
-    </Link>
+    </RiquadroIcona>
   );
 };
 
@@ -232,34 +227,23 @@ const FattureDaPagare = () => {
   const tot =
     Math.round(da.reduce((s, r) => s + (r.importo ?? 0), 0) * 100) / 100;
   return (
-    <Link
-      to="/fatture"
-      className="flex items-center justify-between gap-3 rounded-2xl border bg-card px-4 py-3 text-foreground no-underline shadow-sm hover:bg-muted/60"
-    >
-      <span>
-        <span className="block font-semibold">Fatture da pagare</span>
-        <span className="text-sm text-muted-foreground">
-          {da.length === 0 ? (
-            "nessuna, tutte pagate"
-          ) : (
-            <>
-              {da.length === 1 ? "1 fattura" : `${da.length} fatture`},{" "}
-              <Spiegato
-                spiega={spiegaGruppo(
-                  "Fatture da pagare",
-                  da as unknown as Fattura[],
-                )}
-              >
-                {euro(tot)}
-              </Spiegato>
-            </>
-          )}
-        </span>
-      </span>
-      <span aria-hidden className="text-pa-blu">
-        ›
-      </span>
-    </Link>
+    <RiquadroIcona to="/fatture" icona={FileText} titolo="Fatture da pagare">
+      {da.length === 0 ? (
+        "nessuna, tutte pagate"
+      ) : (
+        <>
+          {da.length === 1 ? "1 fattura" : `${da.length} fatture`},{" "}
+          <Spiegato
+            spiega={spiegaGruppo(
+              "Fatture da pagare",
+              da as unknown as Fattura[],
+            )}
+          >
+            {euro(tot)}
+          </Spiegato>
+        </>
+      )}
+    </RiquadroIcona>
   );
 };
 
@@ -395,29 +379,56 @@ const Dichiarato = () => {
 
 export const Soldi = () => {
   const { isPending, error, dati, costiErrore } = useSoldi();
-  if (isPending)
-    return <div className="p-4 text-muted-foreground">Carico i dati...</div>;
+  if (isPending) return <Attesa />;
   if (error) return <ErroreCaricamento errore={error} />;
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pb-28 pt-4 md:px-0 md:pb-8 md:pt-0">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-2xl font-semibold text-pa-blu">Soldi</h1>
-        {dati?.fiscale.al && (
-          <span className="text-sm text-muted-foreground">
-            mesi chiusi fino a {meseSolo(dati.fiscale.al)}
-          </span>
-        )}
+    <div
+      className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pb-28 pt-4 md:px-0 md:pb-8 md:pt-0"
+      data-pagina
+    >
+      <div
+        className="flex flex-wrap items-baseline justify-between gap-2"
+        data-no-stampa
+      >
+        <h1 className="text-2xl font-extrabold tracking-tight text-pa-blu">
+          Soldi
+        </h1>
+        <div className="flex flex-wrap items-center gap-3">
+          {dati?.fiscale.al && (
+            <span className="text-sm text-muted-foreground">
+              mesi chiusi fino a {meseSolo(dati.fiscale.al)}
+            </span>
+          )}
+          {/* plan v5 block 12: the whole page on paper, with the agency head */}
+          <StampaPagina
+            titolo="Soldi"
+            filtri={
+              dati?.fiscale.al
+                ? `mesi chiusi fino a ${meseSolo(dati.fiscale.al)}`
+                : undefined
+            }
+          />
+        </div>
       </div>
       {dati ? (
         <>
           <StrisciaSoldi d={dati} />
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {/* plan v5 block 15: which file the money figures are waiting for, and who sends it. Not the studio's
+              F24 mails: without them the F24 is split by difference, the row stays in Da fare */}
+          <CosaMancaFile temi={["banca", "cassetto", "cedolini"]} />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>*:nth-child(3)]:col-span-2 sm:[&>*:nth-child(3)]:col-span-1">
             <SimulaLink />
             <FattureDaPagare />
             <ContoPremi />
           </div>
           <Avvisi />
-          <TabellaTasse d={dati} />
+          {dati.r.cascata ? (
+            <CascataTasse d={dati} />
+          ) : (
+            <TabellaTasse d={dati} />
+          )}
+          {/* plan v5 block 14: when the waterfall's payments leave, month by month */}
+          <QuandoEscono d={dati} />
           <CostiPrevisti
             anno={dati.anno}
             giro={dati.fiscale.costi_previsti?.voci ?? []}
@@ -431,6 +442,7 @@ export const Soldi = () => {
             }
             parametri={dati.parametri}
             irapInPiu={dati.irapInPiu}
+            cascata={dati.tasse.cascata?.parametri ?? null}
             soloElenco
             azione={
               <Link

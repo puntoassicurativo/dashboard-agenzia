@@ -4,6 +4,9 @@
  * much to put aside (ESTIMATE). Data: andamento_blocchi type "tasse" (tasse_da_parte.py) and "fiscale" (fiscale.py): no
  * tax maths here, only the agent's figures laid out with their explanation.
  */
+import type { DatiQE } from "./scadenzeTasse";
+import { Attesa } from "./Attesa";
+import type { Cascata, ParametriCascata } from "./cascata";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 
@@ -11,7 +14,7 @@ import { getSupabaseClient } from "../atomic-crm/providers/supabase/supabase";
 import { CostiPrevisti } from "./CostiPrevisti";
 import { ErroreCaricamento } from "./ErroreCaricamento";
 import { type Fiscale, useBloccoFiscale } from "./Fiscale";
-import { dataIt, euro, nomeMese } from "./formato";
+import { dataIt, euro, euroResta, nomeMese, nomeResta } from "./formato";
 import { Pagina } from "./Lato";
 import { FattureNonPagate } from "./FattureNonPagate";
 import { Riquadro } from "./Riquadro";
@@ -66,6 +69,10 @@ export interface BloccoTasse {
   rate_imposte_totale: number;
   nota_stima: string;
   nota_inps: string;
+  /** plan v5 block 7: the waterfall of the run, only with its switch on */
+  cascata?: (Cascata & { parametri: ParametriCascata }) | null;
+  /** plan v5 block 14: paid items, transfers to the studio, IRAP F24 and rates, only with its switch on */
+  quando_escono?: DatiQE | null;
 }
 
 interface RitenutePassi {
@@ -125,8 +132,8 @@ const TasseAnnoPrima = ({ b }: { b: BloccoTasse }) => {
       },
     ],
     [
-      "Resta da pagare (stima)",
-      t.resta,
+      nomeResta(t.resta, "Resta da pagare (stima)"),
+      Math.abs(t.resta),
       {
         titolo: `Resta da pagare per il ${b.anno}`,
         cosa: `STIMA. ${b.nota_stima}`,
@@ -488,7 +495,7 @@ const Tabella = ({ b, f }: { b: BloccoTasse; f: FiscaleTasse }) => {
                       <Spiegato
                         spiega={spiegaCella(riga, col, t, f, b, periodo)}
                       >
-                        {euro(t[riga])}
+                        {riga === "resta" ? euroResta(t[riga]) : euro(t[riga])}
                       </Spiegato>
                     ) : (
                       "n.d."
@@ -518,8 +525,7 @@ const Tabella = ({ b, f }: { b: BloccoTasse; f: FiscaleTasse }) => {
 export const TasseAnno = () => {
   const tasse = useBloccoTasse();
   const fiscale = useBloccoFiscale();
-  if (tasse.isPending || fiscale.isPending)
-    return <div className="p-4 text-muted-foreground">Carico i dati...</div>;
+  if (tasse.isPending || fiscale.isPending) return <Attesa />;
   if (tasse.error) return <ErroreCaricamento errore={tasse.error} />;
   if (fiscale.error) return <ErroreCaricamento errore={fiscale.error} />;
   const b = tasse.data?.corrente ?? null;
@@ -576,7 +582,7 @@ export const TasseAnno = () => {
         </Riquadro>
         <Riquadro
           titolo={`Da mettere da parte ogni mese fino a ${saldo}`}
-          valore={euro(b.da_parte_al_mese, 0)}
+          valore={euro(Math.max(b.da_parte_al_mese ?? 0, 0), 0)}
           spiega={{
             titolo: "Quanto mettere da parte (STIMA)",
             cosa: `Quello che resta da pagare, diviso i mesi che mancano al saldo di fine giugno ${Number(b.anno) + 1}. ${b.nota_stima}`,
@@ -588,8 +594,8 @@ export const TasseAnno = () => {
                 segno: ":",
               },
               {
-                voce: "Al mese",
-                valore: b.da_parte_al_mese ?? 0,
+                voce: "Al mese (mai sotto zero)",
+                valore: Math.max(b.da_parte_al_mese ?? 0, 0),
                 segno: "=",
               },
             ],
@@ -611,7 +617,7 @@ export const TasseAnno = () => {
                 `a dicembre ${b.anno}`,
               )}
             >
-              {euro(dic.resta, 0)}
+              {euroResta(dic.resta, 0)}
             </Spiegato>{" "}
             in {b.mesi_al_saldo} mesi
           </span>
@@ -630,6 +636,7 @@ export const TasseAnno = () => {
         utileDelGiro={dic.utile_fiscale}
         parametri={f.parametri_tasse}
         irapInPiu={f.irap_in_piu_anno}
+        cascata={b.cascata?.parametri ?? null}
       />
       <FattureNonPagate />
       {prima && <TasseAnnoPrima b={prima} />}

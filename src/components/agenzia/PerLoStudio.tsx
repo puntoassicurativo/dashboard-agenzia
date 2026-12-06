@@ -1,3 +1,4 @@
+import { Attesa } from "./Attesa";
 import { Spiegato } from "./Spiega";
 import { spiegaCifra } from "./spiegaSchede";
 import { Commercialista } from "./Commercialista";
@@ -7,6 +8,7 @@ import { ErroreCaricamento } from "./ErroreCaricamento";
 import { euro, nomeMese } from "./formato";
 import { Pagina } from "./Lato";
 import { nomi } from "./nomi";
+import { Esportabile } from "./Esportabile";
 
 interface Pacchetto {
   mese: string;
@@ -44,8 +46,7 @@ const FONTE_MUTUI =
 /** Tasse > Per lo studio (phase 10): monthly package for the accountant plus the existing summary. */
 export const PerLoStudio = () => {
   const q = useBlocchi<Pacchetto, unknown>("studio");
-  if (q.isPending)
-    return <div className="p-4 text-muted-foreground">Carico i dati...</div>;
+  if (q.isPending) return <Attesa />;
   if (q.error) return <ErroreCaricamento errore={q.error} />;
   const mesi = Object.keys(q.data.mesi).sort();
   const p = mesi.length ? q.data.mesi[mesi[mesi.length - 1]] : null;
@@ -65,53 +66,55 @@ export const PerLoStudio = () => {
             che si apre con Excel
             {p.fatture ? `, piu' ${p.fatture} fatture` : ""}).
           </p>
-          <table className="w-full tabular-nums">
-            <thead className="text-muted-foreground text-left">
-              <tr>
-                <th className="font-normal">Conto</th>
-                <th className="font-normal text-right">Movimenti</th>
-                <th className="font-normal text-right">Entrate</th>
-                <th className="font-normal text-right">Uscite</th>
-              </tr>
-            </thead>
-            <tbody>
-              {CONTI.flatMap((c) => {
-                const v = p.conti_ruoli?.[c];
-                return v
-                  ? [
-                      <tr key={c} className="border-t">
-                        <td>{nomeConto(c)}</td>
-                        <td className="text-right">{v.movimenti}</td>
-                        <td className="text-right">
-                          <Spiegato
-                            spiega={spiegaCifra(
-                              `Entrate di ${nomeMese(p.mese)}, ${nomeConto(c)}`,
-                              v.entrate,
-                              `Somma dei ${v.movimenti} movimenti del mese che entrano sul conto: gli stessi del file per lo studio.`,
-                              FONTE_PACCHETTO,
-                            )}
-                          >
-                            {euro(v.entrate)}
-                          </Spiegato>
-                        </td>
-                        <td className="text-right">
-                          <Spiegato
-                            spiega={spiegaCifra(
-                              `Uscite di ${nomeMese(p.mese)}, ${nomeConto(c)}`,
-                              v.uscite,
-                              `Somma dei movimenti del mese che escono dal conto: gli stessi del file per lo studio.`,
-                              FONTE_PACCHETTO,
-                            )}
-                          >
-                            {euro(v.uscite)}
-                          </Spiegato>
-                        </td>
-                      </tr>,
-                    ]
-                  : [];
-              })}
-            </tbody>
-          </table>
+          <Esportabile titolo={`Pacchetto per lo studio, ${nomeMese(p.mese)}`}>
+            <table className="w-full tabular-nums">
+              <thead className="text-muted-foreground text-left">
+                <tr>
+                  <th className="font-normal">Conto</th>
+                  <th className="font-normal text-right">Movimenti</th>
+                  <th className="font-normal text-right">Entrate</th>
+                  <th className="font-normal text-right">Uscite</th>
+                </tr>
+              </thead>
+              <tbody>
+                {CONTI.flatMap((c) => {
+                  const v = p.conti_ruoli?.[c];
+                  return v
+                    ? [
+                        <tr key={c} className="border-t">
+                          <td>{nomeConto(c)}</td>
+                          <td className="text-right">{v.movimenti}</td>
+                          <td className="text-right">
+                            <Spiegato
+                              spiega={spiegaCifra(
+                                `Entrate di ${nomeMese(p.mese)}, ${nomeConto(c)}`,
+                                v.entrate,
+                                `Somma dei ${v.movimenti} movimenti del mese che entrano sul conto: gli stessi del file per lo studio.`,
+                                FONTE_PACCHETTO,
+                              )}
+                            >
+                              {euro(v.entrate)}
+                            </Spiegato>
+                          </td>
+                          <td className="text-right">
+                            <Spiegato
+                              spiega={spiegaCifra(
+                                `Uscite di ${nomeMese(p.mese)}, ${nomeConto(c)}`,
+                                v.uscite,
+                                `Somma dei movimenti del mese che escono dal conto: gli stessi del file per lo studio.`,
+                                FONTE_PACCHETTO,
+                              )}
+                            >
+                              {euro(v.uscite)}
+                            </Spiegato>
+                          </td>
+                        </tr>,
+                      ]
+                    : [];
+                })}
+              </tbody>
+            </table>
+          </Esportabile>
           {(p.mutui_interessi ?? []).length > 0 && (
             <>
               <h3 className="pt-2 font-semibold">
@@ -120,50 +123,52 @@ export const PerLoStudio = () => {
               <p className="text-muted-foreground">
                 Da confrontare con la certificazione della banca.
               </p>
-              <table className="w-full tabular-nums">
-                <thead className="text-muted-foreground text-left">
-                  <tr>
-                    <th className="font-normal">Mutuo</th>
-                    <th className="font-normal text-right">
-                      {nomeMese(p.mese)}
-                    </th>
-                    <th className="font-normal text-right">Da gennaio</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(p.mutui_interessi ?? []).map((x) => (
-                    <tr key={x.mutuo} className="border-t">
-                      <td>
-                        {x.nome} (n. {x.mutuo})
-                      </td>
-                      <td className="text-right">
-                        <Spiegato
-                          spiega={spiegaCifra(
-                            `Interessi di ${nomeMese(p.mese)}, ${x.nome}`,
-                            x.interessi_mese,
-                            "Quota interessi della rata del mese, dal piano di ammortamento del mutuo.",
-                            FONTE_MUTUI,
-                          )}
-                        >
-                          {euro(x.interessi_mese)}
-                        </Spiegato>
-                      </td>
-                      <td className="text-right">
-                        <Spiegato
-                          spiega={spiegaCifra(
-                            `Interessi da gennaio, ${x.nome}`,
-                            x.interessi_anno,
-                            "Somma delle quote interessi delle rate da gennaio: da confrontare con la certificazione della banca.",
-                            FONTE_MUTUI,
-                          )}
-                        >
-                          {euro(x.interessi_anno)}
-                        </Spiegato>
-                      </td>
+              <Esportabile titolo={`Interessi dei mutui, ${nomeMese(p.mese)}`}>
+                <table className="w-full tabular-nums">
+                  <thead className="text-muted-foreground text-left">
+                    <tr>
+                      <th className="font-normal">Mutuo</th>
+                      <th className="font-normal text-right">
+                        {nomeMese(p.mese)}
+                      </th>
+                      <th className="font-normal text-right">Da gennaio</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {(p.mutui_interessi ?? []).map((x) => (
+                      <tr key={x.mutuo} className="border-t">
+                        <td>
+                          {x.nome} (n. {x.mutuo})
+                        </td>
+                        <td className="text-right">
+                          <Spiegato
+                            spiega={spiegaCifra(
+                              `Interessi di ${nomeMese(p.mese)}, ${x.nome}`,
+                              x.interessi_mese,
+                              "Quota interessi della rata del mese, dal piano di ammortamento del mutuo.",
+                              FONTE_MUTUI,
+                            )}
+                          >
+                            {euro(x.interessi_mese)}
+                          </Spiegato>
+                        </td>
+                        <td className="text-right">
+                          <Spiegato
+                            spiega={spiegaCifra(
+                              `Interessi da gennaio, ${x.nome}`,
+                              x.interessi_anno,
+                              "Somma delle quote interessi delle rate da gennaio: da confrontare con la certificazione della banca.",
+                              FONTE_MUTUI,
+                            )}
+                          >
+                            {euro(x.interessi_anno)}
+                          </Spiegato>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </Esportabile>
             </>
           )}
         </div>

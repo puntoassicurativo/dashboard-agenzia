@@ -61,6 +61,9 @@ export const calcolaSoldi = (
     mesiAlSaldo: tasse.mesi_al_saldo,
     parametri,
     irapInPiu,
+    cascata: tasse.cascata?.parametri ?? null,
+    anno: Number(fiscale.anno),
+    banda: fiscale.forchetta?.banda ?? null,
   });
   const obiettivo = fiscale.obiettivo ?? fiscale.soglia ?? null;
   const delGiro = fiscale.utile_fiscale_con_previsti;

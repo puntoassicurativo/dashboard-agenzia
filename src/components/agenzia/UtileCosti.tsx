@@ -1,3 +1,4 @@
+import { Attesa } from "./Attesa";
 import type { ReactNode } from "react";
 /**
  * "Utile e costi" (partners only, simplification plan of 21/11/2026, P4), in place of Contabilita' > Andamento mese.
@@ -391,8 +392,7 @@ export const UtileBlocchi = ({
   const cassetto = useBlocchi<unknown, { n_fatture?: number }>("fatture");
   const conCassetto = (cassetto.data?.info?.n_fatture ?? 0) > 0;
 
-  if (periodi.isPending || (albero.isPending && !!scelto))
-    return <div className="p-4 text-muted-foreground">Carico i dati...</div>;
+  if (periodi.isPending || (albero.isPending && !!scelto)) return <Attesa />;
   if (periodi.error) return <ErroreCaricamento errore={periodi.error} />;
   if (albero.error) return <ErroreCaricamento errore={albero.error} />;
   if (scelto && !(periodi.data ?? []).includes(scelto))
@@ -435,7 +435,7 @@ export const UtileBlocchi = ({
         aria-label="Il percorso dei soldi"
         className="flex flex-col gap-3"
       >
-        <h2 className="text-xs font-bold uppercase tracking-wider text-pa-blu">
+        <h2 className="titolo-sezione">
           Il percorso dei soldi{" "}
           <span className="font-normal normal-case tracking-normal text-muted-foreground">
             entrato, uscito, utile, dove è finito

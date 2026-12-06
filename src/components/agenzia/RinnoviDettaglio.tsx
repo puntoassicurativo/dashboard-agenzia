@@ -1,9 +1,12 @@
 /**
  * /cruscotto/rinnovi: the renewal rate written out (plan of 30/11/2026, step 8). From January to the last month closed
- * by BO: auto and RE together, each line month by month, and the removals by reason. Counts only, no names.
+ * by BO: auto and RE together, each line month by month, and the removals by reason. Counts only, no names; with the
+ * switch of plan v5 block 10 also by point of sale and producer, with the lost policies (names from the data).
  */
+import { Attesa } from "./Attesa";
 import { useBlocchi } from "./datiLati";
 import { ErroreCaricamento } from "./ErroreCaricamento";
+import { RinnoviPerPunto } from "./RinnoviPerPunto";
 import { ElencoCompleto, Spiegato } from "./Spiega";
 import { numero } from "./formato";
 import {
@@ -23,8 +26,7 @@ const LINEE: LineaRinnovi[] = ["insieme", "auto", "re"];
 
 export const RinnoviDettaglio = () => {
   const q = useBlocchi<RinnoviMese, RinnoviInfo>("rinnovi");
-  if (q.isPending)
-    return <div className="p-4 text-muted-foreground">Carico i dati...</div>;
+  if (q.isPending) return <Attesa />;
   if (q.error) return <ErroreCaricamento errore={q.error} />;
   const info = q.data.info;
   const dati = q.data.mesi;
@@ -63,6 +65,8 @@ export const RinnoviDettaglio = () => {
           );
         })}
       </section>
+      {/* plan v5 block 10: by point of sale and producer, only with rinnovi.PER_PUNTO */}
+      <RinnoviPerPunto dati={dati} info={info} p={p} />
       {LINEE.map((l) => {
         const elenco = spiegaRinnovi(dati, info, p, l).elenco;
         return elenco ? (

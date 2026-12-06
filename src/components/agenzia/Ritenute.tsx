@@ -1,7 +1,10 @@
+import { Attesa } from "./Attesa";
 import { useBlocchi } from "./datiLati";
 import { ErroreCaricamento } from "./ErroreCaricamento";
 import { dataIt, euro, nomeMese } from "./formato";
 import { Pagina } from "./Lato";
+import { Esporta } from "./Esporta";
+import { elencoRitenute } from "./esportaLati";
 import { RitenutaCompagnia } from "./RitenutaCompagnia";
 import { Spiegato } from "./Spiega";
 import {
@@ -32,12 +35,20 @@ interface MeseRitenute {
 /** Contabilita' > Ritenute (phase 7): withholding taxes from the mailbox next to the amount the accountant debits. */
 export const Ritenute = () => {
   const q = useBlocchi<MeseRitenute, { nota: string }>("ritenute");
-  if (q.isPending)
-    return <div className="p-4 text-muted-foreground">Carico i dati...</div>;
+  if (q.isPending) return <Attesa />;
   if (q.error) return <ErroreCaricamento errore={q.error} />;
   const mesi = Object.keys(q.data.mesi).sort().reverse();
   return (
-    <Pagina titolo="Ritenute d'acconto" sotto={q.data.info?.nota}>
+    <Pagina
+      titolo="Ritenute d'acconto"
+      sotto={q.data.info?.nota}
+      azioni={
+        <Esporta
+          titolo="Ritenute d'acconto"
+          elenco={elencoRitenute(q.data.mesi)}
+        />
+      }
+    >
       <RitenutaCompagnia />
       {mesi.length === 0 && (
         <div className="rounded-lg border bg-card p-4 text-sm">

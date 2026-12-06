@@ -120,6 +120,30 @@ export const meseDiPartenza = <
     ? mesi[mesi.length - 2]
     : mesi[mesi.length - 1];
 
+/**
+ * Plan v5 (05/12/2026, block 4): in the first days of January the year has only the month just started, so the details
+ * would open on an empty month. True when the December of the year before is needed (read from the last row of that year).
+ */
+export const serveDicembrePrima = <
+  M extends { mese: string; parziale?: boolean; fino_al?: string | null },
+>(
+  mesi: M[],
+): boolean =>
+  mesi.length === 1 && mesi[0].mese.endsWith("-01") && appenaIniziato(mesi[0]);
+
+/** Pure: the months of the picker. In the first days of January the December of the year before comes first. */
+export const mesiDaScegliere = <
+  M extends { mese: string; parziale?: boolean; fino_al?: string | null },
+>(
+  mesi: M[],
+  dicembrePrima: M | null | undefined,
+): M[] =>
+  serveDicembrePrima(mesi) &&
+  dicembrePrima &&
+  dicembrePrima.mese === `${parseInt(mesi[0].mese.slice(0, 4), 10) - 1}-12`
+    ? [dicembrePrima, ...mesi]
+    : mesi;
+
 /** Difference in euro in a pill, with arrow and word (never colour alone). Neutral in a month just started. */
 const Differenza = ({
   valore,
@@ -139,7 +163,7 @@ const Differenza = ({
         neutro
           ? "bg-muted text-muted-foreground"
           : su
-            ? "bg-pa-verde-chiaro text-pa-verde"
+            ? "bg-pa-verde-chiaro text-pa-verde-scuro"
             : "bg-pa-rosso-chiaro text-pa-rosso"
       }`}
     >

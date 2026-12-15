@@ -42,7 +42,12 @@ import { SchedaRinnovi } from "./SchedaRinnovi";
 import { useBlocchi } from "./datiLati";
 import { CosaMancaFile } from "./CosaMancaFile";
 import { ErroreCaricamento } from "./ErroreCaricamento";
-import { type MeseRiepilogo, meseSolo, ScegliMese } from "./MeseCruscotto";
+import {
+  appenaIniziato,
+  type MeseRiepilogo,
+  meseSolo,
+  ScegliMese,
+} from "./MeseCruscotto";
 import { euro, euroSegno } from "./Riquadro";
 import { type Spiegazione, Spiegato } from "./Spiega";
 import {
@@ -87,6 +92,12 @@ const variazione = (ac: number, ap: number) => ({
   diff: tondo(ac - ap),
   pct: ap ? ((ac - ap) / Math.abs(ap)) * 100 : null,
 });
+/** Pure (block 6): the running month is January and in its first days, so "da gennaio" is too short to judge. */
+export const inizioAnno = (m: {
+  mese: string;
+  parziale?: boolean;
+  fino_al?: string | null;
+}): boolean => m.mese.endsWith("-01") && appenaIniziato(m);
 const inAllarme = (pct: number | null): boolean =>
   pct != null && pct < SOGLIA_ALLARME;
 const pctTesto = (v: number): string =>
@@ -119,19 +130,24 @@ const Differenza = ({
   pct,
   testo,
   spiega,
+  neutro,
 }: {
   diff: number;
   pct: number | null;
   testo: string;
   spiega?: Spiegazione;
+  /** first days of January: a few days against a few days, never green or red (block 6) */
+  neutro?: boolean;
 }) => {
   const su = diff >= 0;
   return (
     <span
       className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium sm:text-sm ${
-        su
-          ? "bg-pa-verde-chiaro text-pa-verde-scuro"
-          : "bg-pa-rosso-chiaro text-pa-rosso"
+        neutro
+          ? "bg-muted text-muted-foreground"
+          : su
+            ? "bg-pa-verde-chiaro text-pa-verde-scuro"
+            : "bg-pa-rosso-chiaro text-pa-rosso"
       }`}
     >
       {su ? "▲" : "▼"}{" "}
@@ -630,6 +646,9 @@ const SchedaVendita = ({
   grande?: boolean;
 }) => {
   const { diff, pct } = variazione(x.ac, x.ap);
+  // December corrections, block 6: "da gennaio" in the first days of January is a few days only, so no red line (same
+  // protection as MeseCruscotto.appenaIniziato; on 02/12 the month page showed 0 euro in red, -100%)
+  const appena = inizioAnno(p.m);
   return (
     <Scheda
       voce={x.voce}
@@ -641,13 +660,14 @@ const SchedaVendita = ({
       }
       grande={grande}
       icona={ICONE_SCHEDE[x.chiave]}
-      allarme={inAllarme(pct)}
+      allarme={!appena && inAllarme(pct)}
       differenza={
         <Differenza
           diff={diff}
           pct={pct}
           testo={`sul ${p.annoN - 1}`}
           spiega={x.spiegaDiff}
+          neutro={appena}
         />
       }
       righe={x.righe}

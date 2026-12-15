@@ -18,7 +18,7 @@ import { spiegaDaParte, spiegaTasse } from "./spiegaSoldi";
 export const spiegaUtilePrevisto = (d: DatiSoldi): Spiegazione => {
   const f = d.fiscale;
   return {
-    titolo: "Utile previsto a dicembre",
+    titolo: "Utile fiscale previsto a dicembre",
     cosa: (
       <>
         L'utile fiscale che l'anno fa se va avanti come i mesi chiusi, meno i

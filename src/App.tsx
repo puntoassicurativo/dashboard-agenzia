@@ -13,6 +13,8 @@ const App = () => (
     dashboard={Inizio}
     lightModeLogo={logo}
     darkModeLogo={logo}
+    // December corrections, block 6: no visit counter of Atomic CRM (it sent the site's address to marmelab)
+    disableTelemetry
   />
 );
 

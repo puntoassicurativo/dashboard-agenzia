@@ -27,14 +27,16 @@ export const useAccessoUtile = () =>
 export interface Ruolo {
   /** a row in utile_accesso: Agenzia, Soldi and the figures */
   socio: boolean;
-  /** the Controlli area (general plan of 03/12/2026): utile_accesso.controlli, true when the column is not there yet */
+  /** the Controlli area (general plan of 03/12/2026): utile_accesso.controlli. Since block 6 of the December
+   * corrections only an explicit true opens it: a new user without the value does not see it (the database default
+   * becomes false with migration 20261215120000) */
   controlli: boolean;
 }
 
 /** Pure: the role from the user's own utile_accesso rows (RLS returns only the user's row). */
 export const ruoloDa = (righe: { controlli?: boolean | null }[]): Ruolo => ({
   socio: righe.length > 0,
-  controlli: righe.length > 0 && righe[0].controlli !== false,
+  controlli: righe.length > 0 && righe[0].controlli === true,
 });
 
 /**

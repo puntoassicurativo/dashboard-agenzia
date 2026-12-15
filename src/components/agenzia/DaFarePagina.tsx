@@ -16,7 +16,7 @@ import { useRuolo } from "./accesso";
 import { ErroreCaricamento } from "./ErroreCaricamento";
 
 import { DecadiSubagenti, Scadenze } from "./AmministrazionePagine";
-import { ChiediCondizioni } from "./ChiediCondizioni";
+import { CONDIZIONI_ACCESE, ChiediCondizioni } from "./ChiediCondizioni";
 import { inizioNuove, riassuntoLista } from "./chiNuove";
 import { DaFare } from "./DaFare";
 import { useRighe } from "./datiLati";
@@ -202,14 +202,16 @@ export const DaFarePagina = () => {
         {/* the amounts of the decades only for the partners (decision E3, 23/11/2026) */}
         <DecadiSubagenti dentro senzaCifre={!socio} />
       </Blocco>
-      <Blocco
-        id="condizioni"
-        titolo="Chiedi alle condizioni"
-        riassunto="garanzie, franchigie e scoperti delle polizze Vittoria"
-        apri={lista === "CONDIZIONI"}
-      >
-        <ChiediCondizioni dentro />
-      </Blocco>
+      {CONDIZIONI_ACCESE && (
+        <Blocco
+          id="condizioni"
+          titolo="Chiedi alle condizioni"
+          riassunto="garanzie, franchigie e scoperti delle polizze Vittoria"
+          apri={lista === "CONDIZIONI"}
+        >
+          <ChiediCondizioni dentro />
+        </Blocco>
+      )}
       <details
         open={altraAperta || undefined}
         className="rounded-lg border bg-card/60 px-3 py-2"

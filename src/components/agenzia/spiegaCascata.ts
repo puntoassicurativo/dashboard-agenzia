@@ -15,7 +15,9 @@ const pct = (v: number): string =>
   `${(v * 100).toLocaleString("it-IT", { maximumFractionDigits: 2 })}%`;
 
 const fonteF24 = (p: ParametriCascata): string =>
-  `F24 dei soci letti il ${dataIt(p.letto_il)} (dati privati del giro)`;
+  p.stima_da
+    ? `stima del giro sulle tasse ${p.stima_da} (F24 dei soci non ancora letti)`
+    : `F24 dei soci letti il ${dataIt(p.letto_il)} (dati privati del giro)`;
 
 const nomeSocio = (i: number): string => nomi().soci[i] ?? `socio ${i + 1}`;
 
@@ -23,6 +25,13 @@ const spiegaAccontiSoci = (p: ParametriCascata, anno: number): Spiegazione => {
   const stimati = p.acconti_per_socio
     .map((_, i) => (p.stimati?.[i] ? nomeSocio(i) : null))
     .filter((x): x is string => !!x);
+  if (p.stima_da)
+    return {
+      titolo: "Acconti dei soci già pagati",
+      cosa: `Gli F24 ${anno} dei soci non sono ancora stati letti: gli acconti ${anno} sono stimati sulle tasse ${p.stima_da} (metodo storico) e restano dentro il "resta da pagare" con la loro scadenza, fine giugno e fine novembre, finché non si leggono gli F24 veri. Per prudenza nessun acconto stimato è contato come già pagato.`,
+      calcolo: [{ voce: "Acconti soci pagati", valore: p.acconti_soci_pagati }],
+      fonte: fonteF24(p),
+    };
   return {
     titolo: "Acconti dei soci già pagati",
     cosa: `Il primo acconto ${anno} dei soci (INPS sul reddito e addizionale comunale), preso dagli F24 veri e non stimato dagli estratti.${

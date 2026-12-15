@@ -83,6 +83,10 @@ export const SchedaDomanda = ({
   );
 };
 
+/** December corrections, block 6 (15/12/2026): the table of the questions is not on the database yet (migration
+ * domande_condizioni waiting for the owner's ok) and the bot does not answer from here: hidden until the answers are turned on. */
+export const CONDIZIONI_ACCESE = false;
+
 export const ChiediCondizioni = ({ dentro = false }: { dentro?: boolean }) => {
   const qc = useQueryClient();
   const [testo, setTesto] = useState("");

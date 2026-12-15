@@ -7,80 +7,10 @@ import type { RegoleSimula } from "./simula";
 export const IRAP_RATE = 0.039;
 export const INPS_RATE = 0.2448;
 export const LOCAL_SURTAX_RATE = 0.025;
-// [upper limit, rate] of the IRPEF brackets (2026 budget law)
-export const IRPEF_BRACKETS: [number, number][] = [
-  [28000, 0.23],
-  [50000, 0.33],
-  [Infinity, 0.43],
-];
-export const MONTHS_PER_YEAR = 12;
-
-export interface PartnerTaxes {
-  share: number;
-  inps: number;
-  irpef: number;
-  surtax: number;
-  total: number;
-}
-
-export interface TaxSplit {
-  irap: number;
-  partners: [PartnerTaxes, PartnerTaxes];
-  total: number;
-  withheld: number;
-  stillToPay: number;
-  perMonth: number;
-}
+// December corrections, block 9: the old formula (INPS 24,48% on the whole share, no ceiling: splitTaxes, simulate)
+// was used by nothing any more and was a trap; the one formula is taxesLikeAgent with the run's parameters.
 
 const round2 = (v: number): number => Math.round(v * 100) / 100;
-
-export function irpef(base: number): number {
-  let total = 0;
-  let previous = 0;
-  for (const [limit, rate] of IRPEF_BRACKETS) {
-    if (base > previous) total += (Math.min(base, limit) - previous) * rate;
-    previous = limit;
-  }
-  return total;
-}
-
-function partnerTaxes(share: number): PartnerTaxes {
-  const inps = Math.max(share, 0) * INPS_RATE;
-  const base = Math.max(share - inps, 0);
-  const tax = irpef(base);
-  const surtax = base * LOCAL_SURTAX_RATE;
-  return {
-    share: round2(share),
-    inps: round2(inps),
-    irpef: round2(tax),
-    surtax: round2(surtax),
-    total: round2(inps + tax + surtax),
-  };
-}
-
-/** firstPartnerPercent = share of the first partner, 0-100; the second gets the rest. */
-export function splitTaxes(
-  taxableProfit: number,
-  firstPartnerPercent: number,
-  withheld: number,
-): TaxSplit {
-  const first = taxableProfit * (firstPartnerPercent / 100);
-  const partners: [PartnerTaxes, PartnerTaxes] = [
-    partnerTaxes(first),
-    partnerTaxes(taxableProfit - first),
-  ];
-  const irap = round2(Math.max(taxableProfit, 0) * IRAP_RATE);
-  const total = round2(irap + partners[0].total + partners[1].total);
-  const stillToPay = round2(total - withheld);
-  return {
-    irap,
-    partners,
-    total,
-    withheld: round2(withheld),
-    stillToPay,
-    perMonth: round2(stillToPay / MONTHS_PER_YEAR),
-  };
-}
 
 /**
  * Rounds to the cent exactly like Python's round(v, 2) in the agent: nearest cent on the exact binary value, exact
@@ -116,6 +46,14 @@ export interface ParametriTasse {
   addizionali_fonte?: string;
   /** plan v5 block 9: the types of expense of Simula tasse (simula_regole.py), only with its switch on */
   simula?: RegoleSimula;
+  /** December corrections, block 9: the INPS each partner deducts by cash (paid in the year, F24), instead of the
+   *  INPS of the year; only with the run's switch fiscale.INPS_PER_CASSA */
+  inps_dedotto_socio?: number;
+  inps_dedotto_fonte?: string;
+  /** December corrections, block 7: the rates of a year not out yet are a copy of the year before */
+  parametri_anno?: number;
+  provvisori?: boolean;
+  nota_parametri?: string | null;
 }
 
 export const PARAMETRI_VECCHI: ParametriTasse = {
@@ -170,7 +108,8 @@ export function taxesLikeAgent(
 ): AgentTaxes {
   const share = taxableProfit * p.quota_socio;
   const inps = inpsSocio(share, p);
-  const base = Math.max(share - inps, 0);
+  // block 9: by cash the deduction is what was paid in the year (fixed, it does not grow with the profit)
+  const base = Math.max(share - (p.inps_dedotto_socio ?? inps), 0);
   const tax = scaglioni(base, p.irpef);
   const surtax = p.addizionali
     ? scaglioni(base, p.addizionali)
@@ -239,58 +178,5 @@ export function flatRateTaxes(
     tax: round2(tax),
     inps: round2(inps),
     total: round2(tax + inps),
-  };
-}
-
-/** A piece of the free simulation: a cost that lowers the profit, or an invoice to a flat-rate person (taxed too). */
-export interface SimulationPiece {
-  label: string;
-  amount: number;
-  flatRate: boolean;
-}
-
-export interface FreeSimulation {
-  startingProfit: number;
-  piecesTotal: number;
-  profit: number;
-  snc: TaxSplit;
-  recipients: { label: string; taxes: FlatRateTaxes }[];
-  recipientsTotal: number;
-  /** SNC taxes plus the taxes of the people the SNC pays */
-  grandTotal: number;
-  /** grand total without any piece minus grand total with them: what the pieces save overall */
-  saving: number;
-}
-
-export function simulate(
-  startingProfit: number,
-  pieces: SimulationPiece[],
-  firstPartnerPercent: number,
-  withheld: number,
-  flat: { coefficient: number; tax: number; inps: number },
-): FreeSimulation {
-  const piecesTotal = pieces.reduce((s, p) => s + Math.max(p.amount, 0), 0);
-  const profit = startingProfit - piecesTotal;
-  const snc = splitTaxes(profit, firstPartnerPercent, withheld);
-  const recipients = pieces
-    .filter((p) => p.flatRate && p.amount > 0)
-    .map((p) => ({
-      label: p.label,
-      taxes: flatRateTaxes(p.amount, flat.coefficient, flat.tax, flat.inps),
-    }));
-  const recipientsTotal = round2(
-    recipients.reduce((s, r) => s + r.taxes.total, 0),
-  );
-  const grandTotal = round2(snc.total + recipientsTotal);
-  const without = splitTaxes(startingProfit, firstPartnerPercent, withheld);
-  return {
-    startingProfit: round2(startingProfit),
-    piecesTotal: round2(piecesTotal),
-    profit: round2(profit),
-    snc,
-    recipients,
-    recipientsTotal,
-    grandTotal,
-    saving: round2(without.total - grandTotal),
   };
 }

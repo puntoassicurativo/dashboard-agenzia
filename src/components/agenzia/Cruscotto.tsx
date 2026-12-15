@@ -295,10 +295,14 @@ export const useDatiCruscotto = () => {
     p.set("mese", mese);
     setParametri(p, { replace: true });
   };
-  // proposal 7 (02/12/2026): the expected costs saved in Tasse move the Cruscotto at once, not the next morning
-  const annoCosti = q.data
-    ? parseInt(q.data.data_dati.slice(0, 4), 10)
-    : new Date().getFullYear();
+  // proposal 7 (02/12/2026): the expected costs saved in Tasse move the Cruscotto at once, not the next morning.
+  // December corrections, block 6: the year of the fiscal block, like useSoldi (in January it is still last year's:
+  // the data date said the new year and mixed the costs of 2027 with the figures of 2026)
+  const annoCosti = fiscale.data?.anno
+    ? Number(fiscale.data.anno)
+    : q.data
+      ? parseInt(q.data.data_dati.slice(0, 4), 10)
+      : new Date().getFullYear();
   const costi = useCostiPrevisti(annoCosti);
   const fiscaleOra = fiscale.data
     ? fiscaleAggiornato(fiscale.data, costi.data?.righe)

@@ -491,10 +491,10 @@ export const UtileBlocchi = ({
         />
         <Freccia />
         <Blocco
-          titolo="Utile"
+          titolo="Utile dei mesi chiusi"
           valore={a.utile}
           spiega={spiegaUtile(a, periodo)}
-          sotto="entrato meno uscito, IVA compresa"
+          sotto="entrato meno uscito, IVA compresa: non è l'utile fiscale previsto per l'anno"
           verde={a.utile >= 0}
         />
         <Freccia />
@@ -502,7 +502,7 @@ export const UtileBlocchi = ({
           titolo="Dove è finito"
           valore={a.dove_finito.importo}
           spiega={spiegaNodo(a.dove_finito, "dove_finito", periodo)}
-          sotto="prelievi dei soci, mutui, resta sui conti"
+          sotto="prelievi dei soci, mutui, fatture non pagate, resta sui conti"
           verso="blocco-dove_finito"
         />
       </div>

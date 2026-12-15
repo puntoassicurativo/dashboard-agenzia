@@ -84,6 +84,11 @@ export interface Ricalcolo {
 const testo = (v: string | null | undefined): string =>
   (v ?? "").trim().toLowerCase();
 
+/** December corrections, block 6: the expected costs of a year that is over are read only ("anno chiuso"); the real
+ * invoices of that year still arrive from the cassetto. Pure: `oggi` for the tests. */
+export const annoChiuso = (anno: number, oggi: Date = new Date()): boolean =>
+  anno < oggi.getFullYear();
+
 export const costoCalcolato = (
   riga: RigaCostoPrevisto,
   giro: VoceGiro[],

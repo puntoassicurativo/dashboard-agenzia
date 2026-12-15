@@ -7,6 +7,7 @@ import { type ReactNode, useState } from "react";
 
 import { CostiPrevistiModulo } from "./CostiPrevistiModulo";
 import {
+  annoChiuso,
   type CostoCalcolato,
   ricalcola,
   type VoceGiro,
@@ -55,10 +56,13 @@ const Voce = ({
   v,
   anno,
   chi,
+  solaLettura,
 }: {
   v: CostoCalcolato;
   anno: number;
   chi: string;
+  /** block 6: the year is over, no Cambia and no Togli */
+  solaLettura?: boolean;
 }) => {
   const togli = useTogliCosto();
   const [cambia, setCambia] = useState(false);
@@ -87,48 +91,50 @@ const Voce = ({
         {v.bancaDaAggiornare ? " (la banca si guarda domattina)" : ""}. Inserito{" "}
         {chi} il {dataIt(r.quando)}.{r.nota ? ` Nota: ${r.nota}` : ""}
       </div>
-      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-        <button
-          type="button"
-          className="rounded border px-2 py-0.5 hover:bg-muted"
-          onClick={() => setCambia(!cambia)}
-        >
-          Cambia
-        </button>
-        {sicuro ? (
-          <>
-            <span>Togliere questo costo?</span>
-            <button
-              type="button"
-              className="rounded border border-red-300 px-2 py-0.5 text-red-800 hover:bg-red-50"
-              disabled={togli.isPending}
-              onClick={() => togli.mutate(r.id)}
-            >
-              Sì, togli
-            </button>
-            <button
-              type="button"
-              className="rounded border px-2 py-0.5 hover:bg-muted"
-              onClick={() => setSicuro(false)}
-            >
-              No
-            </button>
-          </>
-        ) : (
+      {!solaLettura && (
+        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
           <button
             type="button"
             className="rounded border px-2 py-0.5 hover:bg-muted"
-            onClick={() => setSicuro(true)}
+            onClick={() => setCambia(!cambia)}
           >
-            Togli
+            Cambia
           </button>
-        )}
-        {togli.isError && (
-          <span role="alert" className="text-red-700">
-            Non tolto: {String((togli.error as Error).message)}
-          </span>
-        )}
-      </div>
+          {sicuro ? (
+            <>
+              <span>Togliere questo costo?</span>
+              <button
+                type="button"
+                className="rounded border border-red-300 px-2 py-0.5 text-red-800 hover:bg-red-50"
+                disabled={togli.isPending}
+                onClick={() => togli.mutate(r.id)}
+              >
+                Sì, togli
+              </button>
+              <button
+                type="button"
+                className="rounded border px-2 py-0.5 hover:bg-muted"
+                onClick={() => setSicuro(false)}
+              >
+                No
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="rounded border px-2 py-0.5 hover:bg-muted"
+              onClick={() => setSicuro(true)}
+            >
+              Togli
+            </button>
+          )}
+          {togli.isError && (
+            <span role="alert" className="text-red-700">
+              Non tolto: {String((togli.error as Error).message)}
+            </span>
+          )}
+        </div>
+      )}
       {cambia && (
         <CostiPrevistiModulo
           anno={anno}
@@ -178,15 +184,19 @@ export const CostiPrevisti = (p: CostiPrevistiProps) => {
     );
   const r = ricalcola(dati.data.righe, p.giro, p);
   const diverso = Math.abs(r.utile - p.utileDelGiro) >= 0.01;
+  const chiuso = annoChiuso(p.anno);
   return (
     <section className="rounded-lg border bg-card p-3 text-sm sm:p-4">
       <h2 className="text-base font-semibold">
         Costi previsti a fine {p.anno}
+        {chiuso ? " (anno chiuso)" : ""}
       </h2>
       <p className="mt-1 text-muted-foreground">
-        {p.soloElenco
-          ? "I costi che i soci prevedono di pagare entro dicembre abbassano l'utile previsto e le tasse: tutta la dashboard si aggiorna subito."
-          : "I costi che i soci prevedono di pagare entro dicembre abbassano l'utile fiscale e le tasse. Questa sezione e le pagine Agenzia e Soldi si aggiornano subito; il percorso dei soldi si allinea col giro del mattino dopo."}
+        {chiuso
+          ? `Il ${p.anno} è finito: questi costi restano come erano e non si cambiano più. Le fatture vere del ${p.anno} arrivano lo stesso dal cassetto fiscale. Le spese del ${p.anno + 1} si provano in Simula.`
+          : p.soloElenco
+            ? "I costi che i soci prevedono di pagare entro dicembre abbassano l'utile previsto e le tasse: tutta la dashboard si aggiorna subito."
+            : "I costi che i soci prevedono di pagare entro dicembre abbassano l'utile fiscale e le tasse. Questa sezione e le pagine Agenzia e Soldi si aggiornano subito; il percorso dei soldi si allinea col giro del mattino dopo."}
       </p>
       {r.voci.length ? (
         <ul className="mt-2">
@@ -200,13 +210,14 @@ export const CostiPrevisti = (p: CostiPrevistiProps) => {
                   ? `da ${dati.data.nomi.get(v.riga.chi) || "un socio"}`
                   : "dal giro"
               }
+              solaLettura={chiuso}
             />
           ))}
         </ul>
       ) : (
         <p className="mt-2">Nessun costo previsto.</p>
       )}
-      {aggiungi ? (
+      {chiuso ? null : aggiungi ? (
         <CostiPrevistiModulo anno={p.anno} onFatto={() => setAggiungi(false)} />
       ) : (
         <button

@@ -31,6 +31,9 @@ export interface ParametriCascata {
   rate_inps_anno: number;
   da_pagare: DaPagare[];
   letto_il: string | null;
+  /** December corrections, block 7: the year the advances were estimated from (no real F24 read yet) */
+  stima_da?: number;
+  nota_stima?: string | null;
 }
 
 export type TipoPasso = "totale" | "giu" | "fuori" | "agg";

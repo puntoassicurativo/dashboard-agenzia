@@ -10,6 +10,7 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+import { annoChiuso } from "./calcoloCostiPrevisti";
 import { aCredito, euro, nomeResta } from "./formato";
 import { nomi } from "./nomi";
 import { type Spiegazione, Spiegato } from "./Spiega";
@@ -415,6 +416,9 @@ export const SimulaTasse = ({ d }: { d: DatiSoldi }) => {
   const [inps, setInps] = useState(String(FORFETTARIO_DI_DEFAULT.inps));
   const salva = useSalvaCosto();
   const [salvato, setSalvato] = useState<number[]>([]);
+  // December corrections, block 6: in January the figures are still last year's, but that year is over: a new expense
+  // is saved among the expected costs of the new year
+  const annoSalva = annoChiuso(d.anno) ? new Date().getFullYear() : d.anno;
   // plan v5 block 9: types of expense and ready buttons only with the rules written by the run (switch on)
   const regole = d.parametri.simula ?? null;
 
@@ -662,7 +666,7 @@ export const SimulaTasse = ({ d }: { d: DatiSoldi }) => {
                       onClick={() =>
                         salva.mutate(
                           {
-                            anno: d.anno,
+                            anno: annoSalva,
                             voce: p.label.trim(),
                             importo: importi[pezzi.indexOf(p)]!,
                             mese: null,
@@ -681,7 +685,9 @@ export const SimulaTasse = ({ d }: { d: DatiSoldi }) => {
                     >
                       {salvato.includes(p.id)
                         ? "Salvato"
-                        : "Salva fra i costi previsti"}
+                        : annoSalva !== d.anno
+                          ? `Salva fra i costi previsti del ${annoSalva}`
+                          : "Salva fra i costi previsti"}
                     </button>
                   )}
                 <button

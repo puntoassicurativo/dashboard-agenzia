@@ -128,7 +128,7 @@ const TabellaTasse = ({ d }: { d: DatiSoldi }) => {
         <table className="w-full text-sm sm:text-base">
           <tbody>
             <Riga
-              nome="Utile previsto a dicembre"
+              nome="Utile fiscale previsto a dicembre"
               valore={d.r.utile}
               spiega={spiegaUtilePrevisto(d)}
               forte

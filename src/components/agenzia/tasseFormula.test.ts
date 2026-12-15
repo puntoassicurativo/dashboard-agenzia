@@ -152,8 +152,12 @@ describe("who sees what", () => {
     expect(titoli(ruoloDa([]))).toEqual(["Da fare"]);
   });
 
-  it("before the migration (no column) a partner keeps everything", () => {
-    expect(ruoloDa([{}])).toEqual({ socio: true, controlli: true });
+  it("block 6: without an explicit true a partner does not see Controlli", () => {
+    expect(ruoloDa([{}])).toEqual({ socio: true, controlli: false });
+    expect(ruoloDa([{ controlli: null }])).toEqual({
+      socio: true,
+      controlli: false,
+    });
   });
 });
 

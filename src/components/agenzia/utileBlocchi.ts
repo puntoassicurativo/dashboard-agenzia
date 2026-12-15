@@ -138,7 +138,7 @@ const COSA: Record<Livello, string> = {
   uscito:
     "Soldi usciti per far funzionare l'agenzia (costi, IVA compresa). La percentuale è sul totale uscito.",
   dove_finito:
-    "Dove è andato l'utile: prelievi e spese personali dei soci, quota capitale dei mutui e quello che resta sui conti (negativo = preso dal saldo).",
+    "Dove è andato l'utile: prelievi e spese personali dei soci, quota capitale dei mutui, fatture nei costi non ancora pagate e finanziamenti ricevuti (soldi sui conti che non sono utile) e quello che resta sui conti (negativo = preso dal saldo).",
 };
 
 export const perc = (v: number | null | undefined): string =>

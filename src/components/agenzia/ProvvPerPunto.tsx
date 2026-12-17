@@ -17,6 +17,10 @@ export interface ProvvPunto {
   passive_ap: number;
   titoli_ac: number;
   titoli_ap: number;
+  /** 17/12/2026: the three sub-agents, share of the decade (0.8); passive_* is then that share, BO's figure in passive_bo_* */
+  quota_sub?: number;
+  passive_bo_ac?: number;
+  passive_bo_ap?: number;
 }
 
 export interface PeriodoProvv {
@@ -55,11 +59,18 @@ const spiega = (
   fonte: string,
 ): Spiegazione => ({
   titolo: `Provvigioni di ${nome}`,
-  cosa: `Provvigioni di acquisto e di incasso dei titoli incassati da questo punto vendita dal ${data(p.dal)} al ${data(p.al)}, danni e vita, contro gli stessi giorni dell'anno prima. Le passive sono la parte che va al subagente o al produttore: all'agenzia resta la differenza.`,
+  cosa:
+    `Provvigioni di acquisto e di incasso dei titoli incassati da questo punto vendita dal ${data(p.dal)} al ${data(p.al)}, danni e vita, contro gli stessi giorni dell'anno prima. ` +
+    (x.quota_sub != null
+      ? `Al subagente va il ${Math.round(x.quota_sub * 100)}% delle provvigioni, come nelle mail della decade: all'agenzia resta la differenza. BO scrive passive per ${euro(x.passive_bo_ac ?? 0)}, ma non sono quelle che si pagano.`
+      : "Le passive sono la parte che va al produttore o al broker: all'agenzia resta la differenza."),
   calcolo: [
     { voce: `Provvigioni ${p.al.slice(0, 4)}`, valore: x.ac },
     {
-      voce: "di cui passive (al subagente o al produttore)",
+      voce:
+        x.quota_sub != null
+          ? `di cui al subagente (${Math.round(x.quota_sub * 100)}%)`
+          : "di cui passive (al produttore o al broker)",
       valore: x.passive_ac,
     },
     {
@@ -211,7 +222,8 @@ export const ProvvPerPunto = () => {
       </ul>
       <p className="mt-3 text-xs text-muted-foreground">
         Provvigioni dell'agenzia sui titoli incassati da ogni punto vendita,
-        prima della parte dei subagenti (nella tendina di ogni cifra). Dati al{" "}
+        prima della parte dei subagenti (nella tendina di ogni cifra: per i
+        subagenti della decade l'80%, come nelle mail della decade). Dati al{" "}
         {data(info.data_dati)}.
       </p>
     </section>

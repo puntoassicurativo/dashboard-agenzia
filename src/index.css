@@ -197,6 +197,16 @@ input[type="time"] {
   right: 0.75rem;
 }
 
+/* 17/12/2026, presentation mode (ModoRiservato.tsx): lists and typed numbers are blurred, the texts are masked */
+html.riservato table tbody,
+html.riservato input,
+html.riservato textarea {
+  filter: blur(6px);
+}
+html.riservato [data-esporta] {
+  display: none;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

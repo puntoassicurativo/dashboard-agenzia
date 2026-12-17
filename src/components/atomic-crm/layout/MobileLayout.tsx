@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 
 import { Campanella } from "../../agenzia/Campanella";
+import { ModoRiservato } from "../../agenzia/ModoRiservato";
 import { MenuPersona } from "../../agenzia/MenuPersona";
 import { useConfigurationLoader } from "../root/useConfigurationLoader";
 import { MobileNavigation } from "./MobileNavigation";
@@ -34,7 +35,8 @@ export const MobileLayout = ({ children }: { children: ReactNode }) => {
             <span className="text-pa-blu">ASSICURATIVO</span>
           </span>
         </Link>
-        <Campanella className="ml-auto" />
+        <ModoRiservato className="ml-auto" />
+        <Campanella />
         {/* plan v5 block 15: the person's menu also on the phone; the bottom bar stays as it is */}
         <MenuPersona profilo="/settings" />
       </header>

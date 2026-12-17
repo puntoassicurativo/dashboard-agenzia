@@ -30,6 +30,8 @@ export interface Nomi {
   forfettari: string[];
   /** title of the agency box on the main page */
   titolo: string;
+  /** 17/12/2026: private words as a regex source, masked by the presentation mode (riservato.ts) */
+  riservate: string;
 }
 
 export const NOMI_NEUTRI: Nomi = {
@@ -44,6 +46,7 @@ export const NOMI_NEUTRI: Nomi = {
   conto_gest_b: "G2",
   forfettari: [],
   titolo: "Agenzia",
+  riservate: "",
 };
 
 let correnti: Nomi = NOMI_NEUTRI;

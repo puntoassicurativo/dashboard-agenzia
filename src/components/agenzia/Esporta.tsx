@@ -21,6 +21,7 @@ import {
   testoDa,
 } from "./esportaDati";
 import { usePermessoEsporta } from "./esportaPermesso";
+import { isRiservato } from "./riservato";
 import { useStampaQuandoPronto } from "./stampa";
 import { TestaStampa } from "./TestaStampa";
 
@@ -98,7 +99,8 @@ export const Esporta = (p: EsportaProps) => {
     };
   }, [aperto]);
 
-  if (!attivo) return null;
+  // presentation mode: an export would carry the real figures and names out of the masked page
+  if (!attivo || isRiservato()) return null;
 
   const fai = (cosa: "pdf" | "csv" | "condividi") => {
     setAperto(false);
@@ -124,6 +126,7 @@ export const Esporta = (p: EsportaProps) => {
       ref={box}
       className={cn("relative inline-block print:hidden", p.className)}
       data-no-stampa
+      data-esporta
     >
       <button
         type="button"

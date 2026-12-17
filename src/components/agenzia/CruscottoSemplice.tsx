@@ -352,7 +352,7 @@ const vendite = (
     out.push({
       chiave: "inc",
       voce: "incassi",
-      titolo: "Incassi da gennaio",
+      titolo: "Incassi netti auto + RE da gennaio",
       etichetta: "per cassa",
       spiegaEtichetta: PER_CASSA,
       ac: inc.totale,

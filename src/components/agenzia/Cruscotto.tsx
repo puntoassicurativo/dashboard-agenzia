@@ -579,7 +579,7 @@ export const RiquadroIncassi = ({ p }: { p: DatiCruscotto }) => {
   const spiega = spiegaIncassi(inc, p.annoN, p.data.data_dati);
   return (
     <Riquadro
-      titolo={`Incassi da inizio ${p.anno}`}
+      titolo={`Incassi netti auto + RE da inizio ${p.anno}`}
       valore={euro(inc.totale)}
       serie={p.serieIncassi}
       etichettaSerie={`Incassi progressivi del ${p.anno}`}

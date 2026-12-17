@@ -52,7 +52,7 @@ import {
 
 const TITOLI: Record<string, string> = {
   provvigioni: "Provvigioni",
-  incassi: "Incassi",
+  incassi: "Incassi netti auto + RE",
   avanzo: "Saldo del conto premi",
   "utile-fiscale": "Utile fiscale previsto",
   vita: "Vita",

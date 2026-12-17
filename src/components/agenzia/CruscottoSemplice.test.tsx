@@ -172,7 +172,7 @@ describe("Agenzia (general plan of 03/12/2026)", () => {
       .element(screen.getByText("Provvigioni", { exact: true }))
       .toBeVisible();
     await expect
-      .element(screen.getByText("Incassi", { exact: true }))
+      .element(screen.getByText("Incassi netti auto + RE", { exact: true }))
       .toBeVisible();
     await expect
       .element(screen.getByText("Portafoglio cresciuto"))

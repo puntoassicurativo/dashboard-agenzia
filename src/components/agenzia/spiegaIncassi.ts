@@ -124,16 +124,24 @@ export const spiegaIncassi = (
               },
             ]
           : []),
-        { voce: "Incassi da gennaio", valore: inc.totale, segno: "=" },
+        {
+          voce: "Incassi netti auto + RE da gennaio",
+          valore: inc.totale,
+          segno: "=",
+        },
       ]
     : [
         { voce: "Auto", valore: inc.auto, segno: "+" },
         { voce: "Rami elementari", valore: inc.re, segno: "+" },
-        { voce: "Incassi da gennaio", valore: inc.totale, segno: "=" },
+        {
+          voce: "Incassi netti auto + RE da gennaio",
+          valore: inc.totale,
+          segno: "=",
+        },
       ];
   return {
-    titolo: `Incassi da inizio ${annoDati}`,
-    cosa: `Premi incassati da tutta l'agenzia 346 dal 1 gennaio al ${dataBreve(datiAl)}, auto e rami elementari, come li conta Vittoria (gli infortuni del conducente stanno nel RE, i Trasporti fuori). I mesi chiusi vengono dal report della compagnia, il mese in corso dai titoli incassati.`,
+    titolo: `Incassi netti auto + RE da inizio ${annoDati}`,
+    cosa: `Premi NETTI (senza le tasse) dei titoli incassati da tutta l'agenzia 346, compresi subagenti e broker, dal 1 gennaio al ${dataBreve(datiAl)}. Solo auto e rami elementari, come li conta Vittoria (gli infortuni del conducente stanno nel RE, i Trasporti fuori): la Vita non c'è, ha il suo riquadro. I mesi chiusi vengono dal report della compagnia, il mese in corso dai titoli incassati.`,
     calcolo,
     fonte: `${BO}: NA302 per i mesi chiusi, NA013 per il mese in corso`,
     elenco: p
@@ -238,8 +246,8 @@ export const spiegaIncassiMeseTot = (m: MeseRiepilogo): Spiegazione => {
   const ac = tondo(m.incassi_auto + m.incassi_re);
   const ap = tondo(m.incassi_auto_ap + m.incassi_re_ap);
   return {
-    titolo: `Incassi ${periodoMese(m)}`,
-    cosa: "Premi dei titoli incassati nel mese da tutta l'agenzia 346, auto più RE come li conta Vittoria: gli infortuni del conducente delle polizze auto stanno nel RE, i Trasporti sono fuori.",
+    titolo: `Incassi netti auto + RE ${periodoMese(m)}`,
+    cosa: "Premi netti (senza le tasse) dei titoli incassati nel mese da tutta l'agenzia 346, compresi subagenti e broker, auto più RE come li conta Vittoria, senza la Vita: gli infortuni del conducente delle polizze auto stanno nel RE, i Trasporti sono fuori.",
     calcolo: [
       { voce: "Auto", valore: m.incassi_auto },
       { voce: "RE", valore: m.incassi_re, segno: "+" },

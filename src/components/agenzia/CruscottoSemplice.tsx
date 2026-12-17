@@ -13,6 +13,7 @@
  * - on the phone one column, label on the left and number on the right.
  * The month picked stays in the address and follows into the detail pages.
  */
+import { NuovaProduzioneBarre } from "./NuovaProduzioneBarre";
 import { Attesa } from "./Attesa";
 import type { ReactNode } from "react";
 
@@ -73,9 +74,6 @@ import {
   spiegaVitaMese,
   spiegaVitaMeseAnnoPrima,
   spiegaVitaYtd,
-  npVitaSenzaProt,
-  spiegaNpVita,
-  spiegaProtezioneNp,
   type VitaInfo,
   type VitaMese,
 } from "./spiegaVita";
@@ -204,6 +202,7 @@ interface Vendita {
   spiega: Spiegazione;
   spiegaDiff?: Spiegazione;
   righe?: ReactNode;
+  evidenza?: ReactNode;
   punti: PuntoMese[];
 }
 
@@ -259,35 +258,6 @@ const RigaPolizze = ({
 );
 
 /** 27/11/2026 (partner): the new production of the year under the Vita and Protezione cards (closed months only). */
-const RigaNuovaProduzione = ({
-  info,
-  area,
-}: {
-  info: VitaInfo;
-  area: "vita" | "prot";
-}) => {
-  const np = info.np_ytd;
-  if (!np || !info.np_fino_a) return null;
-  const fino = meseSolo(info.np_fino_a);
-  if (area === "vita")
-    return (
-      <span>
-        nuova produzione gennaio-{fino}{" "}
-        <Forse spiega={spiegaNpVita(info)}>
-          {euro(npVitaSenzaProt(np.ac))}
-        </Forse>
-      </span>
-    );
-  if (np.ac.prot == null) return null;
-  return (
-    <span>
-      nuova produzione gennaio-{fino}{" "}
-      <Forse spiega={spiegaProtezioneNp(info)}>{euro(np.ac.prot)}</Forse> (
-      {np.ac.prot_pezzi ?? 0} polizze)
-    </span>
-  );
-};
-
 const vendite = (
   p: DatiCruscotto,
   periodo: Periodo,
@@ -385,7 +355,7 @@ const vendite = (
           valore: euro(info.ytd[area]),
           spiega: spiegaVitaYtd(info, area),
           spiegaDiff: spiegaVitaAnnoPrima(info, area),
-          righe: <RigaNuovaProduzione info={info} area={area} />,
+          evidenza: <NuovaProduzioneBarre info={info} area={area} />,
           punti: puntiVita(mesi, vitaMesi, area),
         }),
       );
@@ -671,6 +641,7 @@ const SchedaVendita = ({
         />
       }
       righe={x.righe}
+      evidenza={x.evidenza}
       sotto={<BarreMesi punti={x.punti} anno={p.annoN} etichetta={x.titolo} />}
     />
   );

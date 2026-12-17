@@ -33,8 +33,8 @@ const stile = (b: Barra, scala: number): CSSProperties => ({
 
 const LEGENDA: [TipoPasso, string][] = [
   ["giu", "già pagato"],
-  ["fuori", "dopo giugno"],
-  ["agg", "anno dopo, entro giugno"],
+  ["fuori", "si paga da luglio"],
+  ["agg", "si aggiunge, entro novembre"],
 ];
 
 export const CascataTasse = ({ d }: { d: DatiSoldi }) => {
@@ -53,7 +53,7 @@ export const CascataTasse = ({ d }: { d: DatiSoldi }) => {
       <h2 className="titolo-sezione">
         Come si arriva alla rata
         <span className="ml-2 font-normal normal-case tracking-normal text-muted-foreground">
-          tasse {d.anno} sull'utile previsto, fino a giugno {d.anno + 1}
+          tasse {d.anno} sull'utile previsto, fino a novembre {d.anno + 1}
         </span>
       </h2>
       <div className="rounded-2xl border bg-card p-3 shadow-sm sm:p-4">
@@ -123,7 +123,7 @@ export const CascataTasse = ({ d }: { d: DatiSoldi }) => {
           ))}
         </p>
         <p className="mt-2 text-sm">
-          {euro(Math.max(c.esce_entro_giugno, 0), 0)} diviso {c.mesi}{" "}
+          {euro(Math.max(c.esce_entro_novembre, 0), 0)} diviso {c.mesi}{" "}
           {c.mesi === 1 ? "mese" : "mesi"}:{" "}
           <Spiegato spiega={spiegaDaParteCascata(c, d.anno)}>
             <b>{euro(c.da_parte_al_mese, 0)}</b>

@@ -67,10 +67,10 @@ describe("the Soldi figures with the waterfall", () => {
     expect(con.cascata!.resta).toBe(con.restaDaPagare);
   });
 
-  it("explains the amount to put aside with what leaves by June, and the advances in what is left", () => {
+  it("explains the amount to put aside with what leaves by November, and the advances in what is left", () => {
     const con = ricalcola([], [], { ...BASE, cascata: P });
     expect(spiegaDaParte(con).calcolo?.[0]).toMatchObject({
-      voce: "Esce entro giugno",
+      voce: "Esce entro novembre",
     });
     expect(spiegaResta(con).calcolo?.map((x) => x.voce)).toContain(
       "Acconti dei soci già pagati (F24)",
@@ -87,7 +87,7 @@ const datiConCascata = (): DatiSoldi => {
 };
 
 describe("Come si arriva alla rata", () => {
-  it("shows every step from the taxes to what leaves by June, and the amount a month", async () => {
+  it("shows every step from the taxes to what leaves by November, and the amount a month", async () => {
     const d = datiConCascata();
     const s = await render(<CascataTasse d={d} />);
     for (const voce of [
@@ -98,10 +98,15 @@ describe("Come si arriva alla rata", () => {
       "1° acconto 2027",
       "INPS fissi maggio 2027",
       "Esce entro giugno",
+      "IRAP a luglio 2027",
+      "INPS fissi agosto e novembre 2027",
+      "2° acconto 2027 dei soci",
+      "2° acconto IRAP 2027",
+      "Esce entro novembre",
     ])
       await expect.element(s.getByText(voce, { exact: true })).toBeVisible();
     await expect
-      .element(s.getByText(/al mese fino a giugno 2027/))
+      .element(s.getByText(/al mese fino a novembre 2027/))
       .toBeVisible();
   });
 

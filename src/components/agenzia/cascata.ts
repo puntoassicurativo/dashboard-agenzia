@@ -1,6 +1,7 @@
 /**
  * The tax waterfall (improvement plan v5, block 7): from the taxes of the year to what leaves the accounts by the end of
- * June of the next year. Same calculation as the morning run (cascata_tasse.calcola), so the page can redo it at once
+ * June of the next year, then (17/12/2026, Lorenzo: the June payment is paid in instalments) everything up to November,
+ * which is what is spread over the months to put aside. Same calculation as the morning run (cascata_tasse.calcola), so the page can redo it at once
  * when the partners change an expected cost; a fixture written by the Python tests keeps the two equal to the cent.
  * The parameters (advances already paid from the real F24 forms, the fixed INPS instalment, the payments with a date)
  * come with the "tasse" row, only when the run has the switch on: without them the page keeps the table of before.
@@ -46,6 +47,7 @@ export interface PassoCascata {
 }
 
 export interface Uscita extends DaPagare {
+  /** due by the end of June; since 17/12/2026 everything up to November is in the amount to put aside */
   entro_giugno: boolean;
   /** "resta" (already in the taxes of the year), "aggiunto" (next year), "resta e aggiunto", "fuori" (after June) */
   dentro: string;
@@ -66,6 +68,8 @@ export interface Cascata {
   acconto_socio: AccontoSocio;
   inps_maggio: number;
   esce_entro_giugno: number;
+  /** 17/12/2026: everything that leaves by the end of November of the next year, spread over the months */
+  esce_entro_novembre: number;
   giugno: number;
   mesi: number;
   da_parte_al_mese: number;
@@ -120,6 +124,12 @@ export const calcolaCascata = (
   const acconto = r(2 * a1.totale);
   const inpsMaggio = r(2 * p.inps_fisso_rata);
   const esce = r(resta - irapLuglio + acconto + inpsMaggio);
+  const a2 = accontoSocio(t, ritenute, p, true);
+  const irapDopo = r(irapLuglio + t.irap * 0.5);
+  const inpsDopo = r(2 * inpsMaggio);
+  const acconto2 = r(2 * a2.totale);
+  const irapAcconto2 = r(t.irap * 0.5);
+  const esceNovembre = r(esce + irapDopo + inpsDopo + acconto2 + irapAcconto2);
   const passi: PassoCascata[] = [
     { chiave: "tasse", voce: `Tasse ${anno}`, valore: totale, tipo: "totale" },
     {
@@ -166,6 +176,36 @@ export const calcolaCascata = (
       tipo: "agg",
     },
     { chiave: "esce", voce: "Esce entro giugno", valore: esce, tipo: "totale" },
+    {
+      chiave: "irap_dopo",
+      voce: `IRAP a luglio ${dopo}`,
+      valore: irapDopo,
+      tipo: "agg",
+    },
+    {
+      chiave: "inps_dopo",
+      voce: `INPS fissi agosto e novembre ${dopo}`,
+      valore: inpsDopo,
+      tipo: "agg",
+    },
+    {
+      chiave: "acconto2_dopo",
+      voce: `2° acconto ${dopo} dei soci`,
+      valore: acconto2,
+      tipo: "agg",
+    },
+    {
+      chiave: "irap_acconto2",
+      voce: `2° acconto IRAP ${dopo}`,
+      valore: irapAcconto2,
+      tipo: "agg",
+    },
+    {
+      chiave: "esce_novembre",
+      voce: "Esce entro novembre",
+      valore: esceNovembre,
+      tipo: "totale",
+    },
   ];
   const fissi: Uscita[] = p.da_pagare.map((x) => ({
     ...x,
@@ -173,7 +213,6 @@ export const calcolaCascata = (
     dentro: "resta",
   }));
   const giugno = r(esce - sommaImporti(fissi) - inpsMaggio);
-  const a2 = accontoSocio(t, ritenute, p, true);
   const uscite: Uscita[] = [
     ...fissi,
     {
@@ -198,7 +237,7 @@ export const calcolaCascata = (
       data: `${dopo}-07-30`,
       socio: null,
       cosa: `IRAP ${anno} (saldo e 2° acconto) e 1° acconto IRAP ${dopo}`,
-      importo: r(irapLuglio + t.irap * 0.5),
+      importo: irapDopo,
       nota: "dopo giugno",
       entro_giugno: false,
       dentro: "fuori",
@@ -225,14 +264,23 @@ export const calcolaCascata = (
       data: `${dopo}-11-30`,
       socio: null,
       cosa: `2° acconto ${dopo} dei soci`,
-      importo: r(2 * a2.totale),
+      importo: acconto2,
+      nota: "dopo giugno",
+      entro_giugno: false,
+      dentro: "fuori",
+    },
+    {
+      data: `${dopo}-11-30`,
+      socio: null,
+      cosa: `2° acconto IRAP ${dopo}`,
+      importo: irapAcconto2,
       nota: "dopo giugno",
       entro_giugno: false,
       dentro: "fuori",
     },
   ];
   const mesi = Math.max(Math.trunc(mesiIn), 1);
-  const daParte = maiSottoZero ? Math.max(esce, 0) : esce;
+  const daParte = maiSottoZero ? Math.max(esceNovembre, 0) : esceNovembre;
   return {
     passi,
     resta,
@@ -241,6 +289,7 @@ export const calcolaCascata = (
     acconto_socio: a1,
     inps_maggio: inpsMaggio,
     esce_entro_giugno: esce,
+    esce_entro_novembre: esceNovembre,
     giugno,
     mesi,
     da_parte_al_mese: r(daParte / mesi),

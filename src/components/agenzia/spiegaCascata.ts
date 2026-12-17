@@ -4,7 +4,7 @@
  */
 import type { Ricalcolo } from "./calcoloCostiPrevisti";
 import type { Cascata, ParametriCascata } from "./cascata";
-import { dataIt } from "./formato";
+import { dataIt, tondo } from "./formato";
 import { nomi } from "./nomi";
 import type { RigaCalcolo, Spiegazione } from "./Spiega";
 import { spiegaTasse } from "./spiegaSoldi";
@@ -138,7 +138,7 @@ export const spiegaPasso = (
     case "irap_luglio":
       return {
         titolo: "IRAP pagata a luglio",
-        cosa: `Saldo e secondo acconto IRAP ${anno} si pagano a luglio (con lo 0,40% in più), dopo il 30 giugno: restano fuori da quello che esce entro giugno.`,
+        cosa: `Saldo e secondo acconto IRAP ${anno} si pagano a luglio (con lo 0,40% in più), dopo il 30 giugno: restano fuori da quello che esce entro giugno e rientrano più sotto, in quello che esce entro novembre.`,
         calcolo: [
           { voce: `IRAP ${anno}`, valore: r.tasse.irap },
           {
@@ -163,11 +163,52 @@ export const spiegaPasso = (
         ],
         fonte: fonteF24(p),
       };
-    default:
+    case "irap_dopo":
+      return {
+        titolo: `IRAP di luglio ${anno + 1}`,
+        cosa: `A luglio ${anno + 1} si pagano il saldo IRAP ${anno} e il primo acconto IRAP ${anno + 1} (metà dell'IRAP dell'anno). Si paga dopo giugno, ma è nella cifra da mettere da parte fino a novembre.`,
+        calcolo: [
+          { voce: "Saldo IRAP", valore: c.irap_luglio },
+          {
+            voce: "1° acconto IRAP (metà)",
+            valore: tondo(r.tasse.irap * 0.5),
+            segno: "+",
+          },
+          { voce: "IRAP a luglio", valore: v, segno: "=" },
+        ],
+        fonte: "riga tasse del giro del mattino",
+      };
+    case "inps_dopo":
+      return {
+        titolo: `INPS fissi di agosto e novembre ${anno + 1}`,
+        cosa: `Seconda e terza rata fissa INPS ${anno + 1} dei due soci (20 agosto e 16 novembre), stimate uguali all'ultima rata pagata.`,
+        calcolo: [
+          { voce: "rata fissa per socio", valore: p.inps_fisso_rata },
+          { voce: "rate (2 soci x 2 mesi)", valore: "4", segno: "x" },
+          { voce: "INPS di agosto e novembre", valore: v, segno: "=" },
+        ],
+        fonte: fonteF24(p),
+      };
+    case "acconto2_dopo":
+      return {
+        titolo: `Secondo acconto ${anno + 1} dei soci`,
+        cosa: `Si paga entro il 30 novembre ${anno + 1}: l'altra metà dell'acconto IRPEF e INPS sulle tasse ${anno}, per i due soci.`,
+        calcolo: [{ voce: "2° acconto dei due soci", valore: v }],
+        fonte: "riga tasse del giro del mattino (metodo storico)",
+      };
+    case "irap_acconto2":
+      return {
+        titolo: `Secondo acconto IRAP ${anno + 1}`,
+        cosa: `Si paga entro il 30 novembre ${anno + 1}: l'altra metà dell'IRAP ${anno}, come acconto dell'anno dopo.`,
+        calcolo: [{ voce: "2° acconto IRAP (metà)", valore: v }],
+        fonte: "riga tasse del giro del mattino (metodo storico)",
+      };
+    case "esce": {
+      const fine = c.passi.findIndex((x) => x.chiave === "esce");
       return {
         titolo: "Esce entro giugno",
         cosa: `Quello che esce dai conti dal mese prossimo al 30 giugno ${anno + 1}: il resta da pagare senza l'IRAP di luglio, più il primo acconto e la rata INPS di maggio dell'anno dopo.`,
-        calcolo: c.passi.slice(5).map((x, i) => ({
+        calcolo: c.passi.slice(5, fine + 1).map((x, i) => ({
           voce: x.voce,
           valore: Math.abs(x.valore),
           ...(i === 0
@@ -183,5 +224,28 @@ export const spiegaPasso = (
         })),
         fonte: "riga tasse del giro del mattino",
       };
+    }
+    default: {
+      const da = c.passi.findIndex((x) => x.chiave === "esce");
+      return {
+        titolo: "Esce entro novembre",
+        cosa: `Quello che esce dai conti dal mese prossimo al 30 novembre ${anno + 1}: quello che esce entro giugno (pagato a rate fino a novembre), più IRAP di luglio, INPS di agosto e novembre e i secondi acconti di novembre. È la cifra che si divide nei mesi da mettere da parte.`,
+        calcolo: c.passi.slice(da).map((x, i) => ({
+          voce: x.voce,
+          valore: Math.abs(x.valore),
+          ...(i === 0
+            ? {}
+            : {
+                segno:
+                  x.tipo === "totale"
+                    ? ("=" as const)
+                    : x.valore < 0
+                      ? ("-" as const)
+                      : ("+" as const),
+              }),
+        })),
+        fonte: "riga tasse del giro del mattino",
+      };
+    }
   }
 };

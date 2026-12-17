@@ -153,8 +153,9 @@ export const QuandoEscono = ({ d }: { d: DatiSoldi }) => {
           Blu fino a giugno {anno + 1}, con la barra a righe senza data:{" "}
           <b className="text-pa-blu">{euro(entro, 0)}</b>, la cifra della
           cascata ("Esce entro giugno"). A righe il secondo acconto {anno} dei
-          soci, senza data finché non compare l'F24. Azzurro dopo giugno, verde
-          la parte già pagata.
+          soci, senza data finché non compare l'F24. Azzurro da luglio a
+          novembre: è anche questo nella cifra da mettere da parte, che arriva
+          fino a novembre. Verde la parte già pagata.
         </p>
         <ul className="mt-2">
           {lista.map((r) => (

@@ -214,9 +214,12 @@ export const spiegaDaParteCascata = (
   anno: number,
 ): Spiegazione => ({
   titolo: "Da mettere da parte ogni mese (stima)",
-  cosa: `Quello che esce entro il 30 giugno ${anno + 1} diviso i mesi che mancano. Non scende mai sotto zero.`,
+  cosa: `Quello che esce entro il 30 novembre ${anno + 1} diviso i mesi che mancano: il pagamento di giugno si fa a rate fino a novembre. Non scende mai sotto zero.`,
   calcolo: [
-    { voce: "Esce entro giugno", valore: Math.max(c.esce_entro_giugno, 0) },
+    {
+      voce: "Esce entro novembre",
+      valore: Math.max(c.esce_entro_novembre, 0),
+    },
     { voce: "mesi", valore: String(c.mesi), segno: ":" },
     { voce: "Al mese", valore: c.da_parte_al_mese, segno: "=" },
   ],
@@ -234,7 +237,7 @@ const spiegaDaParteResta = (r: Ricalcolo): Spiegazione => ({
   titolo: "Da mettere da parte ogni mese (stima)",
   cosa: r.aCredito
     ? "Niente da mettere da parte: quello già versato copre le tasse previste e avanza (a credito). La cifra non scende mai sotto zero."
-    : "Quello che resta da pagare diviso i mesi che mancano al saldo di fine giugno.",
+    : "Quello che resta da pagare diviso i mesi che mancano a fine novembre (il saldo di giugno si paga a rate fino a novembre).",
   calcolo: [
     r.aCredito
       ? { voce: "Resta da pagare (a credito: conta zero)", valore: 0 }

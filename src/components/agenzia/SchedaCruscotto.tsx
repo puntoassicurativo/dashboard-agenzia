@@ -23,6 +23,8 @@ interface SchedaProps {
   valoreRosso?: boolean;
   differenza?: ReactNode;
   righe?: ReactNode;
+  /** 17/12/2026: shown on the phone too (the new production bars of Vita and Protezione) */
+  evidenza?: ReactNode;
   sotto?: ReactNode;
   /** plan v5: the icon in the bubble next to the name */
   icona?: LucideIcon;
@@ -66,6 +68,7 @@ export const Scheda = ({
   valoreRosso,
   differenza,
   righe,
+  evidenza,
   sotto,
   grande,
   icona,
@@ -112,6 +115,7 @@ export const Scheda = ({
         <Spiegato spiega={spiega}>{valore}</Spiegato>
       </div>
       {differenza && <div className="flex flex-wrap">{differenza}</div>}
+      {evidenza}
       {righe && (
         <div className="hidden flex-col gap-0.5 text-xs text-muted-foreground tabular-nums sm:flex sm:text-sm">
           {righe}

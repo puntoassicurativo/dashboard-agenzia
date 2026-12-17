@@ -1,193 +1,218 @@
 {
-  "regole": {
-    "auto_quota": 0.8,
-    "tetto_acquisto": 25822.84,
-    "tetto_noleggio": 5164.57,
-    "ammortamento": 0.25,
-    "primo_anno": 0.5,
-    "km_quota": 1.0,
-    "fonte": "art. 164 c. 1 lett. b) TUIR (auto degli agenti di commercio: 80%, tetto 25.822,84 per l'acquisto e 5.164,57 l'anno per il noleggio), ammortamento 25% l'anno dimezzato il primo anno (DM 31/12/1988, art. 102 TUIR)"
+ "regole": {
+  "auto_quota": 0.8,
+  "tetto_acquisto": 25822.84,
+  "tetto_noleggio": 5164.57,
+  "ammortamento": 0.25,
+  "primo_anno": 0.5,
+  "km_quota": 1.0,
+  "fonte": "art. 164 c. 1 lett. b) TUIR (auto degli agenti di commercio: 80%, tetto 25.822,84 per l'acquisto e 5.164,57 l'anno per il noleggio), ammortamento 25% l'anno dimezzato il primo anno (DM 31/12/1988, art. 102 TUIR)"
+ },
+ "casi": [
+  {
+   "tipo": "normale",
+   "importo": 0.0,
+   "dedotto": 0.0,
+   "anni_dopo": []
   },
-  "casi": [
-    {
-      "tipo": "normale",
-      "importo": 0.0,
-      "dedotto": 0.0,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "normale",
-      "importo": 4000.0,
-      "dedotto": 4000.0,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "normale",
-      "importo": 9000.0,
-      "dedotto": 9000.0,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "normale",
-      "importo": 25822.84,
-      "dedotto": 25822.84,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "normale",
-      "importo": 30000.0,
-      "dedotto": 30000.0,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "normale",
-      "importo": 61234.56,
-      "dedotto": 61234.56,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "auto",
-      "importo": 0.0,
-      "dedotto": 0.0,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "auto",
-      "importo": 4000.0,
-      "dedotto": 400.0,
-      "anni_dopo": [800.0, 800.0, 800.0, 400.0]
-    },
-    {
-      "tipo": "auto",
-      "importo": 9000.0,
-      "dedotto": 900.0,
-      "anni_dopo": [1800.0, 1800.0, 1800.0, 900.0]
-    },
-    {
-      "tipo": "auto",
-      "importo": 25822.84,
-      "dedotto": 2582.28,
-      "anni_dopo": [5164.57, 5164.57, 5164.57, 2582.28]
-    },
-    {
-      "tipo": "auto",
-      "importo": 30000.0,
-      "dedotto": 2582.28,
-      "anni_dopo": [5164.57, 5164.57, 5164.57, 2582.28]
-    },
-    {
-      "tipo": "auto",
-      "importo": 61234.56,
-      "dedotto": 2582.28,
-      "anni_dopo": [5164.57, 5164.57, 5164.57, 2582.28]
-    },
-    {
-      "tipo": "noleggio",
-      "importo": 0.0,
-      "dedotto": 0.0,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "noleggio",
-      "importo": 4000.0,
-      "dedotto": 3200.0,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "noleggio",
-      "importo": 9000.0,
-      "dedotto": 4131.66,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "noleggio",
-      "importo": 25822.84,
-      "dedotto": 4131.66,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "noleggio",
-      "importo": 30000.0,
-      "dedotto": 4131.66,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "noleggio",
-      "importo": 61234.56,
-      "dedotto": 4131.66,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "km",
-      "importo": 0.0,
-      "dedotto": 0.0,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "km",
-      "importo": 4000.0,
-      "dedotto": 4000.0,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "km",
-      "importo": 9000.0,
-      "dedotto": 9000.0,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "km",
-      "importo": 25822.84,
-      "dedotto": 25822.84,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "km",
-      "importo": 30000.0,
-      "dedotto": 30000.0,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "km",
-      "importo": 61234.56,
-      "dedotto": 61234.56,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "forfettario",
-      "importo": 0.0,
-      "dedotto": 0.0,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "forfettario",
-      "importo": 4000.0,
-      "dedotto": 4000.0,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "forfettario",
-      "importo": 9000.0,
-      "dedotto": 9000.0,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "forfettario",
-      "importo": 25822.84,
-      "dedotto": 25822.84,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "forfettario",
-      "importo": 30000.0,
-      "dedotto": 30000.0,
-      "anni_dopo": []
-    },
-    {
-      "tipo": "forfettario",
-      "importo": 61234.56,
-      "dedotto": 61234.56,
-      "anni_dopo": []
-    }
-  ]
+  {
+   "tipo": "normale",
+   "importo": 4000.0,
+   "dedotto": 4000.0,
+   "anni_dopo": []
+  },
+  {
+   "tipo": "normale",
+   "importo": 9000.0,
+   "dedotto": 9000.0,
+   "anni_dopo": []
+  },
+  {
+   "tipo": "normale",
+   "importo": 25822.84,
+   "dedotto": 25822.84,
+   "anni_dopo": []
+  },
+  {
+   "tipo": "normale",
+   "importo": 30000.0,
+   "dedotto": 30000.0,
+   "anni_dopo": []
+  },
+  {
+   "tipo": "normale",
+   "importo": 61234.56,
+   "dedotto": 61234.56,
+   "anni_dopo": []
+  },
+  {
+   "tipo": "auto",
+   "importo": 0.0,
+   "dedotto": 0.0,
+   "anni_dopo": []
+  },
+  {
+   "tipo": "auto",
+   "importo": 4000.0,
+   "dedotto": 400.0,
+   "anni_dopo": [
+    800.0,
+    800.0,
+    800.0,
+    400.0
+   ]
+  },
+  {
+   "tipo": "auto",
+   "importo": 9000.0,
+   "dedotto": 900.0,
+   "anni_dopo": [
+    1800.0,
+    1800.0,
+    1800.0,
+    900.0
+   ]
+  },
+  {
+   "tipo": "auto",
+   "importo": 25822.84,
+   "dedotto": 2582.28,
+   "anni_dopo": [
+    5164.57,
+    5164.57,
+    5164.57,
+    2582.28
+   ]
+  },
+  {
+   "tipo": "auto",
+   "importo": 30000.0,
+   "dedotto": 2582.28,
+   "anni_dopo": [
+    5164.57,
+    5164.57,
+    5164.57,
+    2582.28
+   ]
+  },
+  {
+   "tipo": "auto",
+   "importo": 61234.56,
+   "dedotto": 2582.28,
+   "anni_dopo": [
+    5164.57,
+    5164.57,
+    5164.57,
+    2582.28
+   ]
+  },
+  {
+   "tipo": "noleggio",
+   "importo": 0.0,
+   "dedotto": 0.0,
+   "anni_dopo": []
+  },
+  {
+   "tipo": "noleggio",
+   "importo": 4000.0,
+   "dedotto": 3200.0,
+   "anni_dopo": []
+  },
+  {
+   "tipo": "noleggio",
+   "importo": 9000.0,
+   "dedotto": 4131.66,
+   "anni_dopo": []
+  },
+  {
+   "tipo": "noleggio",
+   "importo": 25822.84,
+   "dedotto": 4131.66,
+   "anni_dopo": []
+  },
+  {
+   "tipo": "noleggio",
+   "importo": 30000.0,
+   "dedotto": 4131.66,
+   "anni_dopo": []
+  },
+  {
+   "tipo": "noleggio",
+   "importo": 61234.56,
+   "dedotto": 4131.66,
+   "anni_dopo": []
+  },
+  {
+   "tipo": "km",
+   "importo": 0.0,
+   "dedotto": 0.0,
+   "anni_dopo": []
+  },
+  {
+   "tipo": "km",
+   "importo": 4000.0,
+   "dedotto": 4000.0,
+   "anni_dopo": []
+  },
+  {
+   "tipo": "km",
+   "importo": 9000.0,
+   "dedotto": 9000.0,
+   "anni_dopo": []
+  },
+  {
+   "tipo": "km",
+   "importo": 25822.84,
+   "dedotto": 25822.84,
+   "anni_dopo": []
+  },
+  {
+   "tipo": "km",
+   "importo": 30000.0,
+   "dedotto": 30000.0,
+   "anni_dopo": []
+  },
+  {
+   "tipo": "km",
+   "importo": 61234.56,
+   "dedotto": 61234.56,
+   "anni_dopo": []
+  },
+  {
+   "tipo": "forfettario",
+   "importo": 0.0,
+   "dedotto": 0.0,
+   "anni_dopo": []
+  },
+  {
+   "tipo": "forfettario",
+   "importo": 4000.0,
+   "dedotto": 4000.0,
+   "anni_dopo": []
+  },
+  {
+   "tipo": "forfettario",
+   "importo": 9000.0,
+   "dedotto": 9000.0,
+   "anni_dopo": []
+  },
+  {
+   "tipo": "forfettario",
+   "importo": 25822.84,
+   "dedotto": 25822.84,
+   "anni_dopo": []
+  },
+  {
+   "tipo": "forfettario",
+   "importo": 30000.0,
+   "dedotto": 30000.0,
+   "anni_dopo": []
+  },
+  {
+   "tipo": "forfettario",
+   "importo": 61234.56,
+   "dedotto": 61234.56,
+   "anni_dopo": []
+  }
+ ]
 }

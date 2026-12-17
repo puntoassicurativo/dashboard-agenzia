@@ -344,7 +344,7 @@ export const scadenze = (
     ];
     const dove =
       u.dentro === "fuori"
-        ? "Si paga dopo giugno: non è nella cifra da mettere da parte."
+        ? "Si paga dopo giugno, entro novembre: è nella cifra da mettere da parte."
         : u.dentro === "aggiunto"
           ? `Dell'anno ${anno + 1}, si paga entro giugno: è nella cifra da mettere da parte.`
           : 'È nel "resta da pagare" delle tasse dell\'anno e nella cifra da mettere da parte.';
@@ -437,7 +437,7 @@ export const spiegaBarraMese = (b: BarraMese, anno: number): Spiegazione => ({
       : `Esce a ${meseSolo(b.mese)} ${b.mese.slice(0, 4)}`,
   cosa:
     b.tipo === "dopo"
-      ? `Si paga dopo giugno ${anno + 1}: non è nella cifra da mettere da parte.`
+      ? `Si paga dopo giugno ${anno + 1}, entro novembre: è nella cifra da mettere da parte.`
       : b.mese === "senza"
         ? "Pagamenti dell'anno che non hanno ancora una data (il secondo acconto dei soci non pagato a novembre): sono nella cifra da mettere da parte, il ravvedimento è a parte."
         : `Le barre fino a giugno ${anno + 1}, con quella senza data, fanno insieme "Esce entro giugno" della cascata.`,

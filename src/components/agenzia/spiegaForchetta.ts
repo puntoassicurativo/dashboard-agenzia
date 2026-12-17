@@ -55,8 +55,8 @@ export const spiegaDaParteAlto = (
     calcolo: c
       ? [
           {
-            voce: "Esce entro giugno, lato alto",
-            valore: Math.max(c.esce_entro_giugno, 0),
+            voce: "Esce entro novembre, lato alto",
+            valore: Math.max(c.esce_entro_novembre, 0),
           },
           { voce: "mesi", valore: String(c.mesi), segno: ":" },
           { voce: "Al mese", valore: alto.daParteAlMese, segno: "=" },

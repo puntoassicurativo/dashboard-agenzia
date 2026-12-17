@@ -53,8 +53,8 @@ export const tasseDiProva = (): BloccoTasse =>
     al: "2026-10",
     calcolato_il: "2026-12-03",
     dicembre: { ritenute: 30000, inps_pagati: 4600 },
-    mesi_al_saldo: 7,
-    saldo_entro: "2027-06-30",
+    mesi_al_saldo: 11,
+    saldo_entro: "2027-11-30",
   }) as unknown as BloccoTasse;
 
 export const datiDiProva = (): DatiSoldi =>

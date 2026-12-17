@@ -1,673 +1,839 @@
 {
-  "parametri": {
-    "acconti_soci_pagati": 15000.0,
-    "acconti_per_socio": [7000.0, 8000.0],
-    "stimati": [false, false],
-    "inps_fissi_pagati": 3000.0,
-    "inps_fisso_rata": 1000.0,
-    "quota_acconto_irpef": 0.5,
-    "quota_acconto_inps": 0.5,
-    "quota_acconto_comunale": 0.3,
-    "aliq_comunale": 0.008,
-    "rate_inps_anno": 4,
-    "da_pagare": [
-      {
-        "data": null,
-        "socio": 0,
-        "cosa": "2o acconto",
-        "importo": 6000.0,
-        "nota": "col ravvedimento"
-      },
-      {
-        "data": "2031-02-16",
-        "socio": null,
-        "cosa": "INPS fissi",
-        "importo": 2000.0,
-        "nota": null
-      }
+ "parametri": {
+  "acconti_soci_pagati": 15000.0,
+  "acconti_per_socio": [
+   7000.0,
+   8000.0
+  ],
+  "stimati": [
+   false,
+   false
+  ],
+  "inps_fissi_pagati": 3000.0,
+  "inps_fisso_rata": 1000.0,
+  "quota_acconto_irpef": 0.5,
+  "quota_acconto_inps": 0.5,
+  "quota_acconto_comunale": 0.3,
+  "aliq_comunale": 0.008,
+  "rate_inps_anno": 4,
+  "da_pagare": [
+   {
+    "data": null,
+    "socio": 0,
+    "cosa": "2o acconto",
+    "importo": 6000.0,
+    "nota": "col ravvedimento"
+   },
+   {
+    "data": "2031-02-16",
+    "socio": null,
+    "cosa": "INPS fissi",
+    "importo": 2000.0,
+    "nota": null
+   }
+  ],
+  "letto_il": "2030-12-01"
+ },
+ "casi": [
+  {
+   "utile_fiscale": 200000.0,
+   "irap_in_piu": 3000.0,
+   "ritenute": 30000.0,
+   "acconti_irap": 1500.0,
+   "mesi": 6,
+   "anno": 2030,
+   "risultato": {
+    "passi": [
+     {
+      "chiave": "tasse",
+      "voce": "Tasse 2030",
+      "valore": 111632.87,
+      "tipo": "totale"
+     },
+     {
+      "chiave": "ritenute",
+      "voce": "Ritenute già subite",
+      "valore": -30000.0,
+      "tipo": "giu"
+     },
+     {
+      "chiave": "inps_pagati",
+      "voce": "INPS fissi pagati",
+      "valore": -3000.0,
+      "tipo": "giu"
+     },
+     {
+      "chiave": "acconti_irap",
+      "voce": "Acconti IRAP pagati",
+      "valore": -1500.0,
+      "tipo": "giu"
+     },
+     {
+      "chiave": "acconti_soci",
+      "voce": "Acconti soci pagati",
+      "valore": -15000.0,
+      "tipo": "giu"
+     },
+     {
+      "chiave": "resta",
+      "voce": "Resta da pagare",
+      "valore": 62132.87,
+      "tipo": "totale"
+     },
+     {
+      "chiave": "irap_luglio",
+      "voce": "IRAP a luglio",
+      "valore": -6417.0,
+      "tipo": "fuori"
+     },
+     {
+      "chiave": "acconto_dopo",
+      "voce": "1° acconto 2031",
+      "valore": 30763.52,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "inps_maggio",
+      "voce": "INPS fissi maggio 2031",
+      "valore": 2000.0,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "esce",
+      "voce": "Esce entro giugno",
+      "valore": 88479.39,
+      "tipo": "totale"
+     },
+     {
+      "chiave": "irap_dopo",
+      "voce": "IRAP a luglio 2031",
+      "valore": 10375.5,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "inps_dopo",
+      "voce": "INPS fissi agosto e novembre 2031",
+      "valore": 4000.0,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "acconto2_dopo",
+      "voce": "2° acconto 2031 dei soci",
+      "valore": 30403.12,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "irap_acconto2",
+      "voce": "2° acconto IRAP 2031",
+      "valore": 3958.5,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "esce_novembre",
+      "voce": "Esce entro novembre",
+      "valore": 137216.51,
+      "tipo": "totale"
+     }
     ],
-    "letto_il": "2030-12-01"
+    "resta": 62132.87,
+    "irap_luglio": 6417.0,
+    "acconto_dopo": 30763.52,
+    "acconto_socio": {
+     "irpef": 4742.68,
+     "inps": 10458.88,
+     "comunale": 180.2,
+     "totale": 15381.76
+    },
+    "inps_maggio": 2000.0,
+    "esce_entro_giugno": 88479.39,
+    "esce_entro_novembre": 137216.51,
+    "giugno": 78479.39,
+    "mesi": 6,
+    "da_parte_al_mese": 22869.42,
+    "uscite": [
+     {
+      "data": null,
+      "socio": 0,
+      "cosa": "2o acconto",
+      "importo": 6000.0,
+      "nota": "col ravvedimento",
+      "entro_giugno": true,
+      "dentro": "resta"
+     },
+     {
+      "data": "2031-02-16",
+      "socio": null,
+      "cosa": "INPS fissi",
+      "importo": 2000.0,
+      "nota": null,
+      "entro_giugno": true,
+      "dentro": "resta"
+     },
+     {
+      "data": "2031-05-16",
+      "socio": null,
+      "cosa": "INPS fissi, 1a rata 2031 dei due soci",
+      "importo": 2000.0,
+      "nota": null,
+      "entro_giugno": true,
+      "dentro": "aggiunto"
+     },
+     {
+      "data": "2031-06-30",
+      "socio": null,
+      "cosa": "Saldo 2030 e 1° acconto 2031 dei soci",
+      "importo": 78479.39,
+      "nota": null,
+      "entro_giugno": true,
+      "dentro": "resta e aggiunto"
+     },
+     {
+      "data": "2031-07-30",
+      "socio": null,
+      "cosa": "IRAP 2030 (saldo e 2° acconto) e 1° acconto IRAP 2031",
+      "importo": 10375.5,
+      "nota": "dopo giugno",
+      "entro_giugno": false,
+      "dentro": "fuori"
+     },
+     {
+      "data": "2031-08-20",
+      "socio": null,
+      "cosa": "INPS fissi, 2a rata 2031 dei due soci",
+      "importo": 2000.0,
+      "nota": "dopo giugno",
+      "entro_giugno": false,
+      "dentro": "fuori"
+     },
+     {
+      "data": "2031-11-16",
+      "socio": null,
+      "cosa": "INPS fissi, 3a rata 2031 dei due soci",
+      "importo": 2000.0,
+      "nota": "dopo giugno",
+      "entro_giugno": false,
+      "dentro": "fuori"
+     },
+     {
+      "data": "2031-11-30",
+      "socio": null,
+      "cosa": "2° acconto 2031 dei soci",
+      "importo": 30403.12,
+      "nota": "dopo giugno",
+      "entro_giugno": false,
+      "dentro": "fuori"
+     },
+     {
+      "data": "2031-11-30",
+      "socio": null,
+      "cosa": "2° acconto IRAP 2031",
+      "importo": 3958.5,
+      "nota": "dopo giugno",
+      "entro_giugno": false,
+      "dentro": "fuori"
+     }
+    ]
+   }
   },
-  "casi": [
-    {
-      "utile_fiscale": 200000.0,
-      "irap_in_piu": 3000.0,
-      "ritenute": 30000.0,
-      "acconti_irap": 1500.0,
-      "mesi": 6,
-      "anno": 2030,
-      "risultato": {
-        "passi": [
-          {
-            "chiave": "tasse",
-            "voce": "Tasse 2030",
-            "valore": 111632.87,
-            "tipo": "totale"
-          },
-          {
-            "chiave": "ritenute",
-            "voce": "Ritenute già subite",
-            "valore": -30000.0,
-            "tipo": "giu"
-          },
-          {
-            "chiave": "inps_pagati",
-            "voce": "INPS fissi pagati",
-            "valore": -3000.0,
-            "tipo": "giu"
-          },
-          {
-            "chiave": "acconti_irap",
-            "voce": "Acconti IRAP pagati",
-            "valore": -1500.0,
-            "tipo": "giu"
-          },
-          {
-            "chiave": "acconti_soci",
-            "voce": "Acconti soci pagati",
-            "valore": -15000.0,
-            "tipo": "giu"
-          },
-          {
-            "chiave": "resta",
-            "voce": "Resta da pagare",
-            "valore": 62132.87,
-            "tipo": "totale"
-          },
-          {
-            "chiave": "irap_luglio",
-            "voce": "IRAP a luglio",
-            "valore": -6417.0,
-            "tipo": "fuori"
-          },
-          {
-            "chiave": "acconto_dopo",
-            "voce": "1° acconto 2031",
-            "valore": 30763.52,
-            "tipo": "agg"
-          },
-          {
-            "chiave": "inps_maggio",
-            "voce": "INPS fissi maggio 2031",
-            "valore": 2000.0,
-            "tipo": "agg"
-          },
-          {
-            "chiave": "esce",
-            "voce": "Esce entro giugno",
-            "valore": 88479.39,
-            "tipo": "totale"
-          }
-        ],
-        "resta": 62132.87,
-        "irap_luglio": 6417.0,
-        "acconto_dopo": 30763.52,
-        "acconto_socio": {
-          "irpef": 4742.68,
-          "inps": 10458.88,
-          "comunale": 180.2,
-          "totale": 15381.76
-        },
-        "inps_maggio": 2000.0,
-        "esce_entro_giugno": 88479.39,
-        "giugno": 78479.39,
-        "mesi": 6,
-        "da_parte_al_mese": 14746.57,
-        "uscite": [
-          {
-            "data": null,
-            "socio": 0,
-            "cosa": "2o acconto",
-            "importo": 6000.0,
-            "nota": "col ravvedimento",
-            "entro_giugno": true,
-            "dentro": "resta"
-          },
-          {
-            "data": "2031-02-16",
-            "socio": null,
-            "cosa": "INPS fissi",
-            "importo": 2000.0,
-            "nota": null,
-            "entro_giugno": true,
-            "dentro": "resta"
-          },
-          {
-            "data": "2031-05-16",
-            "socio": null,
-            "cosa": "INPS fissi, 1a rata 2031 dei due soci",
-            "importo": 2000.0,
-            "nota": null,
-            "entro_giugno": true,
-            "dentro": "aggiunto"
-          },
-          {
-            "data": "2031-06-30",
-            "socio": null,
-            "cosa": "Saldo 2030 e 1° acconto 2031 dei soci",
-            "importo": 78479.39,
-            "nota": null,
-            "entro_giugno": true,
-            "dentro": "resta e aggiunto"
-          },
-          {
-            "data": "2031-07-30",
-            "socio": null,
-            "cosa": "IRAP 2030 (saldo e 2° acconto) e 1° acconto IRAP 2031",
-            "importo": 10375.5,
-            "nota": "dopo giugno",
-            "entro_giugno": false,
-            "dentro": "fuori"
-          },
-          {
-            "data": "2031-08-20",
-            "socio": null,
-            "cosa": "INPS fissi, 2a rata 2031 dei due soci",
-            "importo": 2000.0,
-            "nota": "dopo giugno",
-            "entro_giugno": false,
-            "dentro": "fuori"
-          },
-          {
-            "data": "2031-11-16",
-            "socio": null,
-            "cosa": "INPS fissi, 3a rata 2031 dei due soci",
-            "importo": 2000.0,
-            "nota": "dopo giugno",
-            "entro_giugno": false,
-            "dentro": "fuori"
-          },
-          {
-            "data": "2031-11-30",
-            "socio": null,
-            "cosa": "2° acconto 2031 dei soci",
-            "importo": 30403.12,
-            "nota": "dopo giugno",
-            "entro_giugno": false,
-            "dentro": "fuori"
-          }
-        ]
-      }
+  {
+   "utile_fiscale": 120000.0,
+   "irap_in_piu": 3000.0,
+   "ritenute": 50000.0,
+   "acconti_irap": 0.0,
+   "mesi": 7,
+   "anno": 2030,
+   "risultato": {
+    "passi": [
+     {
+      "chiave": "tasse",
+      "voce": "Tasse 2030",
+      "valore": 61041.35,
+      "tipo": "totale"
+     },
+     {
+      "chiave": "ritenute",
+      "voce": "Ritenute già subite",
+      "valore": -50000.0,
+      "tipo": "giu"
+     },
+     {
+      "chiave": "inps_pagati",
+      "voce": "INPS fissi pagati",
+      "valore": -3000.0,
+      "tipo": "giu"
+     },
+     {
+      "chiave": "acconti_irap",
+      "voce": "Acconti IRAP pagati",
+      "valore": 0.0,
+      "tipo": "giu"
+     },
+     {
+      "chiave": "acconti_soci",
+      "voce": "Acconti soci pagati",
+      "valore": -15000.0,
+      "tipo": "giu"
+     },
+     {
+      "chiave": "resta",
+      "voce": "Resta da pagare",
+      "valore": -6958.65,
+      "tipo": "totale"
+     },
+     {
+      "chiave": "irap_luglio",
+      "voce": "IRAP a luglio",
+      "valore": -4797.0,
+      "tipo": "fuori"
+     },
+     {
+      "chiave": "acconto_dopo",
+      "voce": "1° acconto 2031",
+      "valore": 10943.08,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "inps_maggio",
+      "voce": "INPS fissi maggio 2031",
+      "valore": 2000.0,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "esce",
+      "voce": "Esce entro giugno",
+      "valore": 1187.43,
+      "tipo": "totale"
+     },
+     {
+      "chiave": "irap_dopo",
+      "voce": "IRAP a luglio 2031",
+      "valore": 7195.5,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "inps_dopo",
+      "voce": "INPS fissi agosto e novembre 2031",
+      "valore": 4000.0,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "acconto2_dopo",
+      "voce": "2° acconto 2031 dei soci",
+      "valore": 10725.76,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "irap_acconto2",
+      "voce": "2° acconto IRAP 2031",
+      "valore": 2398.5,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "esce_novembre",
+      "voce": "Esce entro novembre",
+      "valore": 25507.19,
+      "tipo": "totale"
+     }
+    ],
+    "resta": -6958.65,
+    "irap_luglio": 4797.0,
+    "acconto_dopo": 10943.08,
+    "acconto_socio": {
+     "irpef": 0.0,
+     "inps": 5362.88,
+     "comunale": 108.66,
+     "totale": 5471.54
     },
-    {
-      "utile_fiscale": 120000.0,
-      "irap_in_piu": 3000.0,
-      "ritenute": 50000.0,
-      "acconti_irap": 0.0,
-      "mesi": 7,
-      "anno": 2030,
-      "risultato": {
-        "passi": [
-          {
-            "chiave": "tasse",
-            "voce": "Tasse 2030",
-            "valore": 61041.35,
-            "tipo": "totale"
-          },
-          {
-            "chiave": "ritenute",
-            "voce": "Ritenute già subite",
-            "valore": -50000.0,
-            "tipo": "giu"
-          },
-          {
-            "chiave": "inps_pagati",
-            "voce": "INPS fissi pagati",
-            "valore": -3000.0,
-            "tipo": "giu"
-          },
-          {
-            "chiave": "acconti_irap",
-            "voce": "Acconti IRAP pagati",
-            "valore": 0.0,
-            "tipo": "giu"
-          },
-          {
-            "chiave": "acconti_soci",
-            "voce": "Acconti soci pagati",
-            "valore": -15000.0,
-            "tipo": "giu"
-          },
-          {
-            "chiave": "resta",
-            "voce": "Resta da pagare",
-            "valore": -6958.65,
-            "tipo": "totale"
-          },
-          {
-            "chiave": "irap_luglio",
-            "voce": "IRAP a luglio",
-            "valore": -4797.0,
-            "tipo": "fuori"
-          },
-          {
-            "chiave": "acconto_dopo",
-            "voce": "1° acconto 2031",
-            "valore": 10943.08,
-            "tipo": "agg"
-          },
-          {
-            "chiave": "inps_maggio",
-            "voce": "INPS fissi maggio 2031",
-            "valore": 2000.0,
-            "tipo": "agg"
-          },
-          {
-            "chiave": "esce",
-            "voce": "Esce entro giugno",
-            "valore": 1187.43,
-            "tipo": "totale"
-          }
-        ],
-        "resta": -6958.65,
-        "irap_luglio": 4797.0,
-        "acconto_dopo": 10943.08,
-        "acconto_socio": {
-          "irpef": 0.0,
-          "inps": 5362.88,
-          "comunale": 108.66,
-          "totale": 5471.54
-        },
-        "inps_maggio": 2000.0,
-        "esce_entro_giugno": 1187.43,
-        "giugno": -8812.57,
-        "mesi": 7,
-        "da_parte_al_mese": 169.63,
-        "uscite": [
-          {
-            "data": null,
-            "socio": 0,
-            "cosa": "2o acconto",
-            "importo": 6000.0,
-            "nota": "col ravvedimento",
-            "entro_giugno": true,
-            "dentro": "resta"
-          },
-          {
-            "data": "2031-02-16",
-            "socio": null,
-            "cosa": "INPS fissi",
-            "importo": 2000.0,
-            "nota": null,
-            "entro_giugno": true,
-            "dentro": "resta"
-          },
-          {
-            "data": "2031-05-16",
-            "socio": null,
-            "cosa": "INPS fissi, 1a rata 2031 dei due soci",
-            "importo": 2000.0,
-            "nota": null,
-            "entro_giugno": true,
-            "dentro": "aggiunto"
-          },
-          {
-            "data": "2031-06-30",
-            "socio": null,
-            "cosa": "Saldo 2030 e 1° acconto 2031 dei soci",
-            "importo": -8812.57,
-            "nota": null,
-            "entro_giugno": true,
-            "dentro": "resta e aggiunto"
-          },
-          {
-            "data": "2031-07-30",
-            "socio": null,
-            "cosa": "IRAP 2030 (saldo e 2° acconto) e 1° acconto IRAP 2031",
-            "importo": 7195.5,
-            "nota": "dopo giugno",
-            "entro_giugno": false,
-            "dentro": "fuori"
-          },
-          {
-            "data": "2031-08-20",
-            "socio": null,
-            "cosa": "INPS fissi, 2a rata 2031 dei due soci",
-            "importo": 2000.0,
-            "nota": "dopo giugno",
-            "entro_giugno": false,
-            "dentro": "fuori"
-          },
-          {
-            "data": "2031-11-16",
-            "socio": null,
-            "cosa": "INPS fissi, 3a rata 2031 dei due soci",
-            "importo": 2000.0,
-            "nota": "dopo giugno",
-            "entro_giugno": false,
-            "dentro": "fuori"
-          },
-          {
-            "data": "2031-11-30",
-            "socio": null,
-            "cosa": "2° acconto 2031 dei soci",
-            "importo": 10725.76,
-            "nota": "dopo giugno",
-            "entro_giugno": false,
-            "dentro": "fuori"
-          }
-        ]
-      }
+    "inps_maggio": 2000.0,
+    "esce_entro_giugno": 1187.43,
+    "esce_entro_novembre": 25507.19,
+    "giugno": -8812.57,
+    "mesi": 7,
+    "da_parte_al_mese": 3643.88,
+    "uscite": [
+     {
+      "data": null,
+      "socio": 0,
+      "cosa": "2o acconto",
+      "importo": 6000.0,
+      "nota": "col ravvedimento",
+      "entro_giugno": true,
+      "dentro": "resta"
+     },
+     {
+      "data": "2031-02-16",
+      "socio": null,
+      "cosa": "INPS fissi",
+      "importo": 2000.0,
+      "nota": null,
+      "entro_giugno": true,
+      "dentro": "resta"
+     },
+     {
+      "data": "2031-05-16",
+      "socio": null,
+      "cosa": "INPS fissi, 1a rata 2031 dei due soci",
+      "importo": 2000.0,
+      "nota": null,
+      "entro_giugno": true,
+      "dentro": "aggiunto"
+     },
+     {
+      "data": "2031-06-30",
+      "socio": null,
+      "cosa": "Saldo 2030 e 1° acconto 2031 dei soci",
+      "importo": -8812.57,
+      "nota": null,
+      "entro_giugno": true,
+      "dentro": "resta e aggiunto"
+     },
+     {
+      "data": "2031-07-30",
+      "socio": null,
+      "cosa": "IRAP 2030 (saldo e 2° acconto) e 1° acconto IRAP 2031",
+      "importo": 7195.5,
+      "nota": "dopo giugno",
+      "entro_giugno": false,
+      "dentro": "fuori"
+     },
+     {
+      "data": "2031-08-20",
+      "socio": null,
+      "cosa": "INPS fissi, 2a rata 2031 dei due soci",
+      "importo": 2000.0,
+      "nota": "dopo giugno",
+      "entro_giugno": false,
+      "dentro": "fuori"
+     },
+     {
+      "data": "2031-11-16",
+      "socio": null,
+      "cosa": "INPS fissi, 3a rata 2031 dei due soci",
+      "importo": 2000.0,
+      "nota": "dopo giugno",
+      "entro_giugno": false,
+      "dentro": "fuori"
+     },
+     {
+      "data": "2031-11-30",
+      "socio": null,
+      "cosa": "2° acconto 2031 dei soci",
+      "importo": 10725.76,
+      "nota": "dopo giugno",
+      "entro_giugno": false,
+      "dentro": "fuori"
+     },
+     {
+      "data": "2031-11-30",
+      "socio": null,
+      "cosa": "2° acconto IRAP 2031",
+      "importo": 2398.5,
+      "nota": "dopo giugno",
+      "entro_giugno": false,
+      "dentro": "fuori"
+     }
+    ]
+   }
+  },
+  {
+   "utile_fiscale": 300000.0,
+   "irap_in_piu": 3000.0,
+   "ritenute": 10000.0,
+   "acconti_irap": 4000.0,
+   "mesi": 1,
+   "anno": 2030,
+   "risultato": {
+    "passi": [
+     {
+      "chiave": "tasse",
+      "voce": "Tasse 2030",
+      "valore": 168581.08,
+      "tipo": "totale"
+     },
+     {
+      "chiave": "ritenute",
+      "voce": "Ritenute già subite",
+      "valore": -10000.0,
+      "tipo": "giu"
+     },
+     {
+      "chiave": "inps_pagati",
+      "voce": "INPS fissi pagati",
+      "valore": -3000.0,
+      "tipo": "giu"
+     },
+     {
+      "chiave": "acconti_irap",
+      "voce": "Acconti IRAP pagati",
+      "valore": -4000.0,
+      "tipo": "giu"
+     },
+     {
+      "chiave": "acconti_soci",
+      "voce": "Acconti soci pagati",
+      "valore": -15000.0,
+      "tipo": "giu"
+     },
+     {
+      "chiave": "resta",
+      "voce": "Resta da pagare",
+      "valore": 136581.08,
+      "tipo": "totale"
+     },
+     {
+      "chiave": "irap_luglio",
+      "voce": "IRAP a luglio",
+      "valore": -7817.0,
+      "tipo": "fuori"
+     },
+     {
+      "chiave": "acconto_dopo",
+      "voce": "1° acconto 2031",
+      "valore": 65714.26,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "inps_maggio",
+      "voce": "INPS fissi maggio 2031",
+      "valore": 2000.0,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "esce",
+      "voce": "Esce entro giugno",
+      "valore": 196478.34,
+      "tipo": "totale"
+     },
+     {
+      "chiave": "irap_dopo",
+      "voce": "IRAP a luglio 2031",
+      "valore": 13725.5,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "inps_dopo",
+      "voce": "INPS fissi agosto e novembre 2031",
+      "valore": 4000.0,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "acconto2_dopo",
+      "voce": "2° acconto 2031 dei soci",
+      "valore": 65141.14,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "irap_acconto2",
+      "voce": "2° acconto IRAP 2031",
+      "valore": 5908.5,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "esce_novembre",
+      "voce": "Esce entro novembre",
+      "valore": 285253.48,
+      "tipo": "totale"
+     }
+    ],
+    "resta": 136581.08,
+    "irap_luglio": 7817.0,
+    "acconto_dopo": 65714.26,
+    "acconto_socio": {
+     "irpef": 19271.31,
+     "inps": 13299.26,
+     "comunale": 286.56,
+     "totale": 32857.13
     },
-    {
-      "utile_fiscale": 300000.0,
-      "irap_in_piu": 3000.0,
-      "ritenute": 10000.0,
-      "acconti_irap": 4000.0,
-      "mesi": 1,
-      "anno": 2030,
-      "risultato": {
-        "passi": [
-          {
-            "chiave": "tasse",
-            "voce": "Tasse 2030",
-            "valore": 168581.08,
-            "tipo": "totale"
-          },
-          {
-            "chiave": "ritenute",
-            "voce": "Ritenute già subite",
-            "valore": -10000.0,
-            "tipo": "giu"
-          },
-          {
-            "chiave": "inps_pagati",
-            "voce": "INPS fissi pagati",
-            "valore": -3000.0,
-            "tipo": "giu"
-          },
-          {
-            "chiave": "acconti_irap",
-            "voce": "Acconti IRAP pagati",
-            "valore": -4000.0,
-            "tipo": "giu"
-          },
-          {
-            "chiave": "acconti_soci",
-            "voce": "Acconti soci pagati",
-            "valore": -15000.0,
-            "tipo": "giu"
-          },
-          {
-            "chiave": "resta",
-            "voce": "Resta da pagare",
-            "valore": 136581.08,
-            "tipo": "totale"
-          },
-          {
-            "chiave": "irap_luglio",
-            "voce": "IRAP a luglio",
-            "valore": -7817.0,
-            "tipo": "fuori"
-          },
-          {
-            "chiave": "acconto_dopo",
-            "voce": "1° acconto 2031",
-            "valore": 65714.26,
-            "tipo": "agg"
-          },
-          {
-            "chiave": "inps_maggio",
-            "voce": "INPS fissi maggio 2031",
-            "valore": 2000.0,
-            "tipo": "agg"
-          },
-          {
-            "chiave": "esce",
-            "voce": "Esce entro giugno",
-            "valore": 196478.34,
-            "tipo": "totale"
-          }
-        ],
-        "resta": 136581.08,
-        "irap_luglio": 7817.0,
-        "acconto_dopo": 65714.26,
-        "acconto_socio": {
-          "irpef": 19271.31,
-          "inps": 13299.26,
-          "comunale": 286.56,
-          "totale": 32857.13
-        },
-        "inps_maggio": 2000.0,
-        "esce_entro_giugno": 196478.34,
-        "giugno": 186478.34,
-        "mesi": 1,
-        "da_parte_al_mese": 196478.34,
-        "uscite": [
-          {
-            "data": null,
-            "socio": 0,
-            "cosa": "2o acconto",
-            "importo": 6000.0,
-            "nota": "col ravvedimento",
-            "entro_giugno": true,
-            "dentro": "resta"
-          },
-          {
-            "data": "2031-02-16",
-            "socio": null,
-            "cosa": "INPS fissi",
-            "importo": 2000.0,
-            "nota": null,
-            "entro_giugno": true,
-            "dentro": "resta"
-          },
-          {
-            "data": "2031-05-16",
-            "socio": null,
-            "cosa": "INPS fissi, 1a rata 2031 dei due soci",
-            "importo": 2000.0,
-            "nota": null,
-            "entro_giugno": true,
-            "dentro": "aggiunto"
-          },
-          {
-            "data": "2031-06-30",
-            "socio": null,
-            "cosa": "Saldo 2030 e 1° acconto 2031 dei soci",
-            "importo": 186478.34,
-            "nota": null,
-            "entro_giugno": true,
-            "dentro": "resta e aggiunto"
-          },
-          {
-            "data": "2031-07-30",
-            "socio": null,
-            "cosa": "IRAP 2030 (saldo e 2° acconto) e 1° acconto IRAP 2031",
-            "importo": 13725.5,
-            "nota": "dopo giugno",
-            "entro_giugno": false,
-            "dentro": "fuori"
-          },
-          {
-            "data": "2031-08-20",
-            "socio": null,
-            "cosa": "INPS fissi, 2a rata 2031 dei due soci",
-            "importo": 2000.0,
-            "nota": "dopo giugno",
-            "entro_giugno": false,
-            "dentro": "fuori"
-          },
-          {
-            "data": "2031-11-16",
-            "socio": null,
-            "cosa": "INPS fissi, 3a rata 2031 dei due soci",
-            "importo": 2000.0,
-            "nota": "dopo giugno",
-            "entro_giugno": false,
-            "dentro": "fuori"
-          },
-          {
-            "data": "2031-11-30",
-            "socio": null,
-            "cosa": "2° acconto 2031 dei soci",
-            "importo": 65141.14,
-            "nota": "dopo giugno",
-            "entro_giugno": false,
-            "dentro": "fuori"
-          }
-        ]
-      }
+    "inps_maggio": 2000.0,
+    "esce_entro_giugno": 196478.34,
+    "esce_entro_novembre": 285253.48,
+    "giugno": 186478.34,
+    "mesi": 1,
+    "da_parte_al_mese": 285253.48,
+    "uscite": [
+     {
+      "data": null,
+      "socio": 0,
+      "cosa": "2o acconto",
+      "importo": 6000.0,
+      "nota": "col ravvedimento",
+      "entro_giugno": true,
+      "dentro": "resta"
+     },
+     {
+      "data": "2031-02-16",
+      "socio": null,
+      "cosa": "INPS fissi",
+      "importo": 2000.0,
+      "nota": null,
+      "entro_giugno": true,
+      "dentro": "resta"
+     },
+     {
+      "data": "2031-05-16",
+      "socio": null,
+      "cosa": "INPS fissi, 1a rata 2031 dei due soci",
+      "importo": 2000.0,
+      "nota": null,
+      "entro_giugno": true,
+      "dentro": "aggiunto"
+     },
+     {
+      "data": "2031-06-30",
+      "socio": null,
+      "cosa": "Saldo 2030 e 1° acconto 2031 dei soci",
+      "importo": 186478.34,
+      "nota": null,
+      "entro_giugno": true,
+      "dentro": "resta e aggiunto"
+     },
+     {
+      "data": "2031-07-30",
+      "socio": null,
+      "cosa": "IRAP 2030 (saldo e 2° acconto) e 1° acconto IRAP 2031",
+      "importo": 13725.5,
+      "nota": "dopo giugno",
+      "entro_giugno": false,
+      "dentro": "fuori"
+     },
+     {
+      "data": "2031-08-20",
+      "socio": null,
+      "cosa": "INPS fissi, 2a rata 2031 dei due soci",
+      "importo": 2000.0,
+      "nota": "dopo giugno",
+      "entro_giugno": false,
+      "dentro": "fuori"
+     },
+     {
+      "data": "2031-11-16",
+      "socio": null,
+      "cosa": "INPS fissi, 3a rata 2031 dei due soci",
+      "importo": 2000.0,
+      "nota": "dopo giugno",
+      "entro_giugno": false,
+      "dentro": "fuori"
+     },
+     {
+      "data": "2031-11-30",
+      "socio": null,
+      "cosa": "2° acconto 2031 dei soci",
+      "importo": 65141.14,
+      "nota": "dopo giugno",
+      "entro_giugno": false,
+      "dentro": "fuori"
+     },
+     {
+      "data": "2031-11-30",
+      "socio": null,
+      "cosa": "2° acconto IRAP 2031",
+      "importo": 5908.5,
+      "nota": "dopo giugno",
+      "entro_giugno": false,
+      "dentro": "fuori"
+     }
+    ]
+   }
+  },
+  {
+   "utile_fiscale": 0.0,
+   "irap_in_piu": 3000.0,
+   "ritenute": 0.0,
+   "acconti_irap": 0.0,
+   "mesi": 3,
+   "anno": 2030,
+   "risultato": {
+    "passi": [
+     {
+      "chiave": "tasse",
+      "voce": "Tasse 2030",
+      "valore": 117.0,
+      "tipo": "totale"
+     },
+     {
+      "chiave": "ritenute",
+      "voce": "Ritenute già subite",
+      "valore": 0.0,
+      "tipo": "giu"
+     },
+     {
+      "chiave": "inps_pagati",
+      "voce": "INPS fissi pagati",
+      "valore": -3000.0,
+      "tipo": "giu"
+     },
+     {
+      "chiave": "acconti_irap",
+      "voce": "Acconti IRAP pagati",
+      "valore": 0.0,
+      "tipo": "giu"
+     },
+     {
+      "chiave": "acconti_soci",
+      "voce": "Acconti soci pagati",
+      "valore": -15000.0,
+      "tipo": "giu"
+     },
+     {
+      "chiave": "resta",
+      "voce": "Resta da pagare",
+      "valore": -17883.0,
+      "tipo": "totale"
+     },
+     {
+      "chiave": "irap_luglio",
+      "voce": "IRAP a luglio",
+      "valore": -117.0,
+      "tipo": "fuori"
+     },
+     {
+      "chiave": "acconto_dopo",
+      "voce": "1° acconto 2031",
+      "valore": 0.0,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "inps_maggio",
+      "voce": "INPS fissi maggio 2031",
+      "valore": 2000.0,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "esce",
+      "voce": "Esce entro giugno",
+      "valore": -16000.0,
+      "tipo": "totale"
+     },
+     {
+      "chiave": "irap_dopo",
+      "voce": "IRAP a luglio 2031",
+      "valore": 175.5,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "inps_dopo",
+      "voce": "INPS fissi agosto e novembre 2031",
+      "valore": 4000.0,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "acconto2_dopo",
+      "voce": "2° acconto 2031 dei soci",
+      "valore": 0.0,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "irap_acconto2",
+      "voce": "2° acconto IRAP 2031",
+      "valore": 58.5,
+      "tipo": "agg"
+     },
+     {
+      "chiave": "esce_novembre",
+      "voce": "Esce entro novembre",
+      "valore": -11766.0,
+      "tipo": "totale"
+     }
+    ],
+    "resta": -17883.0,
+    "irap_luglio": 117.0,
+    "acconto_dopo": 0.0,
+    "acconto_socio": {
+     "irpef": 0.0,
+     "inps": 0.0,
+     "comunale": 0.0,
+     "totale": 0.0
     },
-    {
-      "utile_fiscale": 0.0,
-      "irap_in_piu": 3000.0,
-      "ritenute": 0.0,
-      "acconti_irap": 0.0,
-      "mesi": 3,
-      "anno": 2030,
-      "risultato": {
-        "passi": [
-          {
-            "chiave": "tasse",
-            "voce": "Tasse 2030",
-            "valore": 117.0,
-            "tipo": "totale"
-          },
-          {
-            "chiave": "ritenute",
-            "voce": "Ritenute già subite",
-            "valore": 0.0,
-            "tipo": "giu"
-          },
-          {
-            "chiave": "inps_pagati",
-            "voce": "INPS fissi pagati",
-            "valore": -3000.0,
-            "tipo": "giu"
-          },
-          {
-            "chiave": "acconti_irap",
-            "voce": "Acconti IRAP pagati",
-            "valore": 0.0,
-            "tipo": "giu"
-          },
-          {
-            "chiave": "acconti_soci",
-            "voce": "Acconti soci pagati",
-            "valore": -15000.0,
-            "tipo": "giu"
-          },
-          {
-            "chiave": "resta",
-            "voce": "Resta da pagare",
-            "valore": -17883.0,
-            "tipo": "totale"
-          },
-          {
-            "chiave": "irap_luglio",
-            "voce": "IRAP a luglio",
-            "valore": -117.0,
-            "tipo": "fuori"
-          },
-          {
-            "chiave": "acconto_dopo",
-            "voce": "1° acconto 2031",
-            "valore": 0.0,
-            "tipo": "agg"
-          },
-          {
-            "chiave": "inps_maggio",
-            "voce": "INPS fissi maggio 2031",
-            "valore": 2000.0,
-            "tipo": "agg"
-          },
-          {
-            "chiave": "esce",
-            "voce": "Esce entro giugno",
-            "valore": -16000.0,
-            "tipo": "totale"
-          }
-        ],
-        "resta": -17883.0,
-        "irap_luglio": 117.0,
-        "acconto_dopo": 0.0,
-        "acconto_socio": {
-          "irpef": 0.0,
-          "inps": 0.0,
-          "comunale": 0.0,
-          "totale": 0.0
-        },
-        "inps_maggio": 2000.0,
-        "esce_entro_giugno": -16000.0,
-        "giugno": -26000.0,
-        "mesi": 3,
-        "da_parte_al_mese": -5333.33,
-        "uscite": [
-          {
-            "data": null,
-            "socio": 0,
-            "cosa": "2o acconto",
-            "importo": 6000.0,
-            "nota": "col ravvedimento",
-            "entro_giugno": true,
-            "dentro": "resta"
-          },
-          {
-            "data": "2031-02-16",
-            "socio": null,
-            "cosa": "INPS fissi",
-            "importo": 2000.0,
-            "nota": null,
-            "entro_giugno": true,
-            "dentro": "resta"
-          },
-          {
-            "data": "2031-05-16",
-            "socio": null,
-            "cosa": "INPS fissi, 1a rata 2031 dei due soci",
-            "importo": 2000.0,
-            "nota": null,
-            "entro_giugno": true,
-            "dentro": "aggiunto"
-          },
-          {
-            "data": "2031-06-30",
-            "socio": null,
-            "cosa": "Saldo 2030 e 1° acconto 2031 dei soci",
-            "importo": -26000.0,
-            "nota": null,
-            "entro_giugno": true,
-            "dentro": "resta e aggiunto"
-          },
-          {
-            "data": "2031-07-30",
-            "socio": null,
-            "cosa": "IRAP 2030 (saldo e 2° acconto) e 1° acconto IRAP 2031",
-            "importo": 175.5,
-            "nota": "dopo giugno",
-            "entro_giugno": false,
-            "dentro": "fuori"
-          },
-          {
-            "data": "2031-08-20",
-            "socio": null,
-            "cosa": "INPS fissi, 2a rata 2031 dei due soci",
-            "importo": 2000.0,
-            "nota": "dopo giugno",
-            "entro_giugno": false,
-            "dentro": "fuori"
-          },
-          {
-            "data": "2031-11-16",
-            "socio": null,
-            "cosa": "INPS fissi, 3a rata 2031 dei due soci",
-            "importo": 2000.0,
-            "nota": "dopo giugno",
-            "entro_giugno": false,
-            "dentro": "fuori"
-          },
-          {
-            "data": "2031-11-30",
-            "socio": null,
-            "cosa": "2° acconto 2031 dei soci",
-            "importo": 0.0,
-            "nota": "dopo giugno",
-            "entro_giugno": false,
-            "dentro": "fuori"
-          }
-        ]
-      }
-    }
-  ]
+    "inps_maggio": 2000.0,
+    "esce_entro_giugno": -16000.0,
+    "esce_entro_novembre": -11766.0,
+    "giugno": -26000.0,
+    "mesi": 3,
+    "da_parte_al_mese": -3922.0,
+    "uscite": [
+     {
+      "data": null,
+      "socio": 0,
+      "cosa": "2o acconto",
+      "importo": 6000.0,
+      "nota": "col ravvedimento",
+      "entro_giugno": true,
+      "dentro": "resta"
+     },
+     {
+      "data": "2031-02-16",
+      "socio": null,
+      "cosa": "INPS fissi",
+      "importo": 2000.0,
+      "nota": null,
+      "entro_giugno": true,
+      "dentro": "resta"
+     },
+     {
+      "data": "2031-05-16",
+      "socio": null,
+      "cosa": "INPS fissi, 1a rata 2031 dei due soci",
+      "importo": 2000.0,
+      "nota": null,
+      "entro_giugno": true,
+      "dentro": "aggiunto"
+     },
+     {
+      "data": "2031-06-30",
+      "socio": null,
+      "cosa": "Saldo 2030 e 1° acconto 2031 dei soci",
+      "importo": -26000.0,
+      "nota": null,
+      "entro_giugno": true,
+      "dentro": "resta e aggiunto"
+     },
+     {
+      "data": "2031-07-30",
+      "socio": null,
+      "cosa": "IRAP 2030 (saldo e 2° acconto) e 1° acconto IRAP 2031",
+      "importo": 175.5,
+      "nota": "dopo giugno",
+      "entro_giugno": false,
+      "dentro": "fuori"
+     },
+     {
+      "data": "2031-08-20",
+      "socio": null,
+      "cosa": "INPS fissi, 2a rata 2031 dei due soci",
+      "importo": 2000.0,
+      "nota": "dopo giugno",
+      "entro_giugno": false,
+      "dentro": "fuori"
+     },
+     {
+      "data": "2031-11-16",
+      "socio": null,
+      "cosa": "INPS fissi, 3a rata 2031 dei due soci",
+      "importo": 2000.0,
+      "nota": "dopo giugno",
+      "entro_giugno": false,
+      "dentro": "fuori"
+     },
+     {
+      "data": "2031-11-30",
+      "socio": null,
+      "cosa": "2° acconto 2031 dei soci",
+      "importo": 0.0,
+      "nota": "dopo giugno",
+      "entro_giugno": false,
+      "dentro": "fuori"
+     },
+     {
+      "data": "2031-11-30",
+      "socio": null,
+      "cosa": "2° acconto IRAP 2031",
+      "importo": 58.5,
+      "nota": "dopo giugno",
+      "entro_giugno": false,
+      "dentro": "fuori"
+     }
+    ]
+   }
+  }
+ ]
 }

@@ -72,7 +72,7 @@ describe("the high side of the site is the run's", () => {
           utile_alto: a.utileAlto,
           tasse_alte: a.tasseAlte.total,
           resta_alto: a.restaAlto,
-          esce_alto: a.cascataAlta?.esce_entro_giugno ?? null,
+          esce_alto: a.cascataAlta?.esce_entro_novembre ?? null,
           da_parte_al_mese: a.daParteAlMese,
         },
         `utile ${c.utile}, cascata ${c.cascata}`,
@@ -114,8 +114,8 @@ describe("the amount to put aside with the band", () => {
     const s = spiegaDaParte(con);
     expect(s.titolo).toContain("lato alto");
     expect(s.calcolo?.[0]).toMatchObject({
-      voce: "Esce entro giugno, lato alto",
-      valore: con.forchetta!.cascataAlta!.esce_entro_giugno,
+      voce: "Esce entro novembre, lato alto",
+      valore: con.forchetta!.cascataAlta!.esce_entro_novembre,
     });
     expect(s.calcolo?.at(-1)?.valore).toBe(con.daParteAlMese);
   });

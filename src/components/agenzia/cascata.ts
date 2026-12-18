@@ -1,6 +1,6 @@
 /**
  * The tax waterfall (improvement plan v5, block 7): from the taxes of the year to what leaves the accounts by the end of
- * June of the next year, then (17/12/2026, Lorenzo: the June payment is paid in instalments) everything up to November,
+ * June of the next year, then (17/12/2026, partner request: the June payment is paid in instalments) everything up to November,
  * which is what is spread over the months to put aside. Same calculation as the morning run (cascata_tasse.calcola), so the page can redo it at once
  * when the partners change an expected cost; a fixture written by the Python tests keeps the two equal to the cent.
  * The parameters (advances already paid from the real F24 forms, the fixed INPS instalment, the payments with a date)

@@ -1,5 +1,5 @@
 /**
- * 17/12/2026 (Lorenzo): the new production of Vita and Protezione drawn as two bars, this year against the same closed
+ * 17/12/2026 (partner request): the new production of Vita and Protezione drawn as two bars, this year against the same closed
  * months of last year, with the change in a pill. It replaces the grey line inside the Vita and Protezione tiles and is
  * shown on the phone too.
  */

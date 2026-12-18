@@ -91,9 +91,9 @@ export const SEZIONI: Record<string, Meta> = {
   },
   G: {
     titolo: "Controlli documentali",
-    breve: "Firme su carta, libretti, dati ANIA, forzature",
+    breve: "Firme su carta, libretti, dati ANIA",
     descrizione:
-      "Contratti degli ultimi 30 giorni a cui manca qualcosa sui documenti, con dati ANIA cambiati o mancanti, o con forzature di premio. Fonti AS003, AS002, AU001.",
+      "Contratti emessi nei 30 giorni che finiscono una settimana fa a cui manca ancora qualcosa sui documenti, o con dati ANIA cambiati o mancanti. Una riga compare solo se dopo 7 giorni BO la segna ancora; il libretto su annullamenti, sospensioni e riattivazioni non c'è (non serviva mai). Se una riga non è vera, spunta Fatto e scrivi il perché nella nota. Fonti AS003, AS002.",
     frequenza: "ogni lunedi'",
     titoloRiga: "Cliente",
   },

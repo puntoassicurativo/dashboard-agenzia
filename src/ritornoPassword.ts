@@ -1,14 +1,13 @@
-// 18/12/2026: an invitation or password link of Supabase comes back as "#access_token=...&type=recovery"; the hash
-// router needs "#/set-password?access_token=..." to open the page where the person chooses the password
+// 18/12/2026: an invitation or password link of Supabase comes back as "#/set-password#access_token=...&type=recovery"
+// (its redirect plus a second "#"), or as "#access_token=..." on the home page; the password page reads the token only
+// after a "?", so the address becomes "#/set-password?access_token=..." before anything reads it
 const ritorno = window.location.hash;
-if (
-  /^#access_token=/.test(ritorno) &&
-  /[&?]type=(recovery|invite|signup|magiclink)\b/.test(ritorno)
-)
+const token = ritorno.match(/^#(?:\/set-password#)?(access_token=.*)$/)?.[1];
+if (token && /(^|&)type=(recovery|invite|signup|magiclink)(&|$)/.test(token))
   window.history.replaceState(
     null,
     "",
-    `${window.location.pathname}${window.location.search}#/set-password?${ritorno.slice(1)}`,
+    `${window.location.pathname}${window.location.search}#/set-password?${token}`,
   );
 
 export {};

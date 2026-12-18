@@ -1,3 +1,5 @@
+// first: moves a Supabase password link to the set-password page before anything reads the address
+import "./ritornoPassword";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";

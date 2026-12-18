@@ -25,8 +25,9 @@ import { Sezione } from "./Sezione";
 import { SEZIONI, SezionePage, useInfo } from "./Sezioni";
 import { TueCose } from "./TueCose";
 
-/** Lists used in the last two weeks (A, G) and the new ones still on trial (I, L): register P3.1. */
-export const LISTE_IN_USO = ["A", "G", "I", "L"];
+/** Lists used in the last two weeks (A, G) and the new ones still on trial (I, L): register P3.1. S (18/12/2026): the
+ * Promemoria sheet of the week, first. */
+export const LISTE_IN_USO = ["S", "A", "G", "I", "L"];
 /** Never used: behind "Altre liste" (owner 22/11/2026: "va benissimo"). */
 export const ALTRE_LISTE = ["B", "C", "D", "E", "H", "F"];
 /** Lists with the agency's own figures: partners only (RLS in 20261123180000_sezioni_riservate_soci.sql). */

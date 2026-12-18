@@ -33,6 +33,14 @@ type Meta = {
 };
 
 export const SEZIONI: Record<string, Meta> = {
+  S: {
+    titolo: "Scadenze della settimana",
+    breve: "I clienti da avvisare, le stesse righe del foglio del Promemoria",
+    descrizione:
+      "Ogni lunedì il Promemoria scrive il foglio Google delle scadenze; qui ci sono le stesse righe, divise per punto vendita, con il tasto WhatsApp e il testo pronto. Il foglio resta com'è: qui si spunta Fatto quando il cliente è avvisato. I giorni mancanti si contano ogni mattina.",
+    frequenza: "ogni lunedì, giorni aggiornati ogni mattina",
+    titoloRiga: "Cliente",
+  },
   A: {
     titolo: "Polizze vincolate non pagate",
     breve: "Titoli non pagati su polizze con vincolo a banca o finanziaria",
